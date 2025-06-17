@@ -11,12 +11,17 @@ From Paco Require Import paco.
 From ITree Require Import
      Basics.Basics
      Basics.Category
+     Basics.CategoryFacts
      Core.ITreeDefinition
      Eq.Eqit
      Eq.UpToTaus
+     Eq.Paco2
      Indexed.Sum
+     Indexed.Function
+     Indexed.Relation
      Interp.Interp
      Interp.Handler
+     Interp.Recursion
      Interp.TranslateFacts
      Interp.InterpFacts
      Interp.RecursionFacts.
@@ -355,3 +360,171 @@ Proof.
 Qed.
 
 End HandlerCategory.
+
+(** ** Uniformity *)
+
+Import CatNotations.
+#[local] Open Scope cat_scope.
+
+#[local] Lemma observe_translate {E F} (h : E ~> F) {R} (t : itree E R) :
+  observe (translate h t) =
+  match observe t with
+  | RetF r => RetF r
+  | TauF t => TauF (translate h t)
+  | VisF e k => VisF (h _ e) (fun x => translate h (k x))
+  end.
+Proof.
+  change (observe (translate h t)) with (observe (translateF h (fun t => translate h t) (observe t))).
+  destruct (observe t); reflexivity.
+Qed.
+
+Section Uniform.
+Context {A B C : Type -> Type} (m : A ~> B).
+Context (f : A ~> itree (A +' C)) (g : B ~> itree (B +' C)).
+
+#[local] Definition mapl : (A +' C) ~> (B +' C) :=
+  fun _ e => match e with inl1 a => inl1 (m _ a) | inr1 c => inr1 c end.
+
+Context (Hfg : forall T (a : A T), g _ (m _ a) ≈ translate mapl (f _ a)).
+
+#[local] Lemma interp_mrec_uniform_ R (u : itree (B +' C) R) (t : itree (A +' C) R) :
+  u ≈ translate mapl t -> interp_mrec g u ≈ interp_mrec f t.
+Proof.
+  revert u t. ginit. pcofix CIH. intros u t H.
+  punfold H. red in H.
+  remember (observe (translate mapl t)) as ot eqn:Et.
+  rewrite (unfold_interp_mrec g _ u).
+  revert t Et. induction H; intros t Et; pclearbot;
+    rewrite observe_translate in Et.
+  - rewrite (unfold_interp_mrec f _ t).
+    destruct (observe t); cbn in Et; inversion Et; subst. gstep; constructor; auto.
+  - rewrite (unfold_interp_mrec f _ t).
+    destruct (observe t); cbn in Et; inversion Et; subst; cbn.
+    gstep; constructor. gbase. apply CIH. apply REL.
+  - rewrite (unfold_interp_mrec f _ t).
+    destruct (observe t) as [ | | X e' k' ]; try discriminate.
+    (* Substitute [Et] without axiom K *)
+    revert k1 REL.
+    change (match @VisF (B +' C) R (itree (B +' C) R) _ e k2 with
+            | VisF e k2 => forall k1 : _ -> itree (B +' C) R, (forall v, k1 v ≈ k2 v) ->
+              gpaco2 (eqit_ eq true true id) (eqitC eq true true) bot2 r
+                (_interp_mrec g (VisF e k1)) (_interp_mrec f (VisF e' k'))
+            | _ => True
+            end).
+    rewrite Et. intros k1 REL.
+    destruct e'; cbn.
+    + gstep; constructor. gbase. apply CIH.
+      rewrite translate_bind. apply eutt_clo_bind with (UU := eq); [apply Hfg|].
+      intros ? _ []. apply REL.
+    + gstep; constructor. intros x. red. gstep; constructor. gbase. apply CIH, REL.
+  - cbn. rewrite tau_euttge, (unfold_interp_mrec g _ t1). apply IHeqitF. rewrite observe_translate; exact Et.
+  - rewrite (unfold_interp_mrec f _ t).
+    destruct (observe t) eqn:E; cbn in Et; inversion Et; subst; cbn.
+    rewrite tau_euttge. apply IHeqitF. reflexivity.
+Qed.
+End Uniform.
+
+(** Uniformity of [iter] along pure morphisms [Handler.htrigger m]: if [m] maps
+    the recursive calls of [f] to those of [g], compatibly with their bodies,
+    then it maps the fixpoint of [f] to the fixpoint of [g]. *)
+Theorem iter_uniform_Handler {A B C : Type -> Type} (m : A ~> B)
+    (f : Handler A (A +' C)) (g : Handler B (B +' C)) :
+  f >>> bimap (Handler.htrigger m : Handler A B) (id_ C)
+    ⩯ (Handler.htrigger m : Handler A B) >>> g ->
+  iter f ⩯ (Handler.htrigger m : Handler A B) >>> iter g.
+Proof.
+  intros H T a.
+  assert (Hfg : forall T (a : A T), g _ (m _ a) ≈ translate (mapl m) (f _ a)).
+  { intros U b. specialize (H U b). cbv [cat Cat_Handler Handler.cat] in H.
+    unfold Handler.htrigger at 2 in H. rewrite interp_trigger in H.
+    rewrite <- H, translate_to_interp. apply eutt_interp; [|reflexivity].
+    intros V [x|x]; cbv [bimap Bimap_Coproduct case_ Case_sum1_Handler Handler.case_
+      cat Cat_Handler Handler.cat Handler.htrigger id_ Id_Handler Handler.id_
+      inl_ inr_ Inl_sum1_Handler Inr_sum1_Handler Handler.inl_ Handler.inr_];
+      rewrite interp_trigger; reflexivity. }
+  cbv [cat Cat_Handler Handler.cat]. unfold Handler.htrigger. rewrite interp_trigger.
+  symmetry. apply (interp_mrec_uniform_ m f g Hfg). apply Hfg.
+Qed.
+
+(** ** Unfolding recursive calls *)
+
+(** These are purely equational consequences of [iter_codiagonal] and uniformity. *)
+Section Unfold.
+Context {D E : Type -> Type}.
+
+Notation merge := (case_ inl_ (id_ _) : Handler (D +' (D +' E)) (D +' E)).
+Notation keep := (bimap inl_ (id_ _) : Handler (D +' E) ((D +' D) +' E)).
+Notation lft := (Handler.htrigger inl1 : Handler D (D +' D)).
+Notation nabla := (Handler.htrigger (fun T (x : (D +' D) T) => match x with inl1 d | inr1 d => d end)
+   : Handler (D +' D) D).
+
+#[local] Lemma lft_inl : lft ⩯ inl_. Proof. reflexivity. Qed.
+#[local] Lemma nabla_case : nabla ⩯ case_ (id_ _) (id_ _).
+Proof. intros T [d|d]; reflexivity. Qed.
+
+#[local] Lemma keep_fold : keep >>> bimap nabla (id_ _) ⩯ id_ _.
+Proof.
+  rewrite nabla_case, bimap_cat, case_inl, cat_id_l. apply bimap_id.
+Qed.
+
+(** Unfolding any subset of the recursive calls once does not change the fixpoint.
+    Calls in [f] are labelled: [inl1] = "unfold once", [inr1 (inl1 _)] = "keep". *)
+Theorem iter_unfold_some (f : Handler D (D +' (D +' E))) :
+  iter (f >>> case_ (f >>> merge) (id_ _)) ⩯ iter (f >>> merge).
+Proof.
+  (* two copies of D: left = main, right = unfolded *)
+  pose (w := case_ (f >>> bimap inr_ keep) (f >>> merge >>> keep >>> inr_)
+     : Handler (D +' D) ((D +' D) +' ((D +' D) +' E))).
+  pose (u := f >>> case_ (f >>> merge) (id_ _)).
+  assert (Hr : inr_ >>> iter w ⩯ f >>> merge >>> keep).
+  { rewrite iter_unfold. unfold w at 1.
+    rewrite <- cat_assoc, case_inr, !cat_assoc, case_inr, cat_id_r. reflexivity. }
+  assert (Hw : iter w ⩯ case_ u (f >>> merge) >>> keep).
+  { apply (coprod_split _ _).
+    - rewrite iter_unfold. unfold w at 1.
+      rewrite <- cat_assoc, case_inl, cat_assoc, bimap_case, cat_id_r, Hr.
+      rewrite <- cat_assoc, case_inl. unfold u.
+      rewrite !cat_assoc, !cat_case, !cat_id_l, !cat_assoc, !cat_case, !cat_id_l.
+      reflexivity.
+    - rewrite Hr, <- cat_assoc, case_inr. reflexivity. }
+  assert (H1 : iter u ⩯ lft >>> iter (iter w)).
+  { apply iter_uniform_Handler. rewrite Hw, lft_inl, <- cat_assoc, case_inl. reflexivity. }
+  assert (H2 : iter (w >>> case_ inl_ (id_ _)) ⩯ nabla >>> iter (f >>> merge)).
+  { apply iter_uniform_Handler. rewrite nabla_case at 2. apply (coprod_split _ _).
+    - rewrite <- (cat_assoc inl_ (case_ (id_ _) (id_ _))), case_inl, cat_id_l.
+      unfold w. rewrite <- !cat_assoc, case_inl, !cat_assoc.
+      apply category_proper_cat; [reflexivity|].
+      rewrite <- cat_assoc, bimap_case, cat_id_r, cat_case, keep_fold.
+      rewrite cat_assoc, inl_bimap, <- cat_assoc, nabla_case, case_inr, cat_id_l.
+      reflexivity.
+    - rewrite <- (cat_assoc inr_ (case_ (id_ _) (id_ _))), case_inr, cat_id_l.
+      unfold w. rewrite <- !cat_assoc, case_inr, !cat_assoc.
+      rewrite <- (cat_assoc inr_ (case_ _ _)), case_inr, cat_id_l, keep_fold, cat_id_r.
+      reflexivity. }
+  change (iter u ⩯ iter (f >>> merge)). rewrite H1, iter_codiagonal, H2, <- cat_assoc, lft_inl, nabla_case, case_inl.
+  apply cat_id_l.
+Qed.
+
+(** Special case where every call is unfolded once. *)
+Corollary iter_square (f : Handler D (D +' E)) :
+  iter (f >>> case_ f inr_) ⩯ iter f.
+Proof.
+  pose proof (iter_unfold_some (f >>> bimap (id_ _) inr_)) as H.
+  assert (K : f >>> bimap (id_ _) inr_ >>> merge ⩯ f).
+  { rewrite cat_assoc, bimap_case, cat_id_l, cat_id_r, <- case_eta, cat_id_r. reflexivity. }
+  rewrite K in H. rewrite cat_assoc, bimap_case, cat_id_l, cat_id_r in H. exact H.
+Qed.
+End Unfold.
+
+(** Inlining every recursive call once does not change the fixpoint. *)
+Theorem mrec_loop2 {D E} (ctx : D ~> itree (D +' E)) {R} {d : D R}
+  : mrec ctx d ≈ mrec (Handler.cat ctx (Handler.case_ ctx inr_)) d.
+Proof. symmetry. apply (iter_square ctx). Qed.
+
+Corollary interp_mrec_loop2 {D E} (ctx : D ~> itree (D +' E)) {R} {t : itree (D +' E) R}
+  : interp_mrec ctx t ≈ interp_mrec (Handler.cat ctx (Handler.case_ ctx inr_)) t.
+Proof.
+  rewrite 2 interp_mrec_as_interp.
+  apply eutt_interp; [| reflexivity].
+  intros T [d|e]; [apply mrec_loop2 | reflexivity].
+Qed.
