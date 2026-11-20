@@ -1,7 +1,7 @@
-(coq.extraction
+(rocq.extraction
  (prelude Tests)
- (theories ITree)
- (extracted_modules test))
+ (theories Stdlib ExtLib Coinduction ITree)
+ (extracted_files test.ml test.mli))
 
 (tests
  (flags -w -20-33-3)

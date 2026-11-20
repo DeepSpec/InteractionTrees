@@ -1,5 +1,6 @@
 (include_subdirs qualified)
 
-(coq.theory
+(rocq.theory
  (name ITree)
- (package coq-itree))
+ (package rocq-itree)
+ (theories Stdlib ExtLib Coinduction))

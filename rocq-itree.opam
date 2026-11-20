@@ -18,13 +18,15 @@ tags: ["org:deepspec"]
 homepage: "https://github.com/DeepSpec/InteractionTrees"
 bug-reports: "https://github.com/DeepSpec/InteractionTrees/issues"
 depends: [
-  "dune" {>= "2.6"}
-  "coq" {>= "8.14"}
-  "coq-ext-lib" {>= "0.11.1"}
+  "dune" {>= "3.25"}
+  "rocq-core" {>= "9.0"}
+  "rocq-stdlib"
+  "coq-ext-lib" {>= "0.13"}
   "rocq-coinduction" {>= "1.21"}
+  "odoc" {with-doc}
 ]
 build: [
-  ["dune" "subst"] {pinned}
+  ["dune" "subst"] {dev}
   [
     "dune"
     "build"
@@ -38,3 +40,4 @@ build: [
   ]
 ]
 dev-repo: "git+https://github.com/DeepSpec/InteractionTrees.git"
+x-maintenance-intent: ["(latest)"]

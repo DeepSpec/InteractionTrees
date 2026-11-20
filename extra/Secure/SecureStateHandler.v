@@ -313,7 +313,7 @@ Lemma interp_eqit_secure_state : forall (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (
 Proof.
   intros R1 R2 RR. coinduction c CIH. intros t1 t2 Ht s1 s2 Hs. step in Ht.
   genobs t1 ot1. genobs t2 ot2.
-  hinduction Ht before l; intros; use_simpobs.
+  hinduction Ht before RR; intros; use_simpobs.
   - rewrite Heqot1. rewrite Heqot2. rewrite 2 interp_state_ret. eret.
   - rewrite Heqot1. rewrite Heqot2. rewrite 2 interp_state_tau. etau.
   - rewrite Heqot1. rewrite interp_state_tau. constructor; auto. eapply IHHt; eauto.

@@ -1,7 +1,7 @@
-(coq.extraction
+(rocq.extraction
   (prelude ImpTest)
-  (extracted_modules imp_test)
-  (theories ITree ITreeTutorial)
+  (extracted_files imp_test.ml imp_test.mli)
+  (theories Stdlib ExtLib Coinduction ITree ITreeTutorial)
 )
 
 (tests

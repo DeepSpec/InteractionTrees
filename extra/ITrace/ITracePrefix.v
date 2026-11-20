@@ -135,7 +135,7 @@ Proof.
         step in H. cbn in *. dependent induction H.
         ++ simpobs. apply trace_prefix_ret.
         ++ simpobs. constructor. eapply IHeqitF; eauto.
-      * eapply IHtrace_prefixF. 5: reflexivity. all: auto.
+      * eapply IHtrace_prefixF with (b := b) (m1 := br); eauto.
         apply simpobs in x. assert (m1 ≈ m2); auto.
         rewrite x in H. rewrite tau_eutt in H. auto.
     + constructor. eapply CIH; eauto. eapply trace_prefix_tau_inv; eauto.
@@ -149,7 +149,7 @@ Proof.
            sinv x0; [|easy]. apply simpobs in x, H2. 
             rewrite x, H2, tau_eutt in H0.
             now rewrite <- H0, H2. 
-      * eapply IHtrace_prefixF. 4: reflexivity. all: auto.
+      * eapply IHtrace_prefixF with (m1 := br); eauto.
         assert (m1 ≈ m2); auto. apply simpobs in x.
         rewrite x in H. rewrite tau_eutt in H. auto.
       * assert (m1 ≈ m2); auto. apply simpobs in x.
@@ -180,10 +180,10 @@ Proof.
         dependent induction  Heutt.
         ++ simpobs. apply trace_prefix_ret.
         ++ simpobs. constructor. eapply IHHeutt; eauto.
-      * eapply IHtrace_prefixF. 4: reflexivity. all: auto.
+      * eapply IHtrace_prefixF with (t1 := br); eauto.
         assert (t1 ≈ b2) by now step. 
         apply simpobs in x. rewrite x in H. rewrite tau_eutt in H. now step in H.
-    + constructor. eapply IHHeutt; eauto. unstep. eapply trace_prefix_tau_inv; eauto.
+    + eapply IHHeutt with (b1 := t1); eauto. apply tau_l_prefix. unstep. eapply trace_prefix_tau_inv; eauto.
     + clear IHHeutt. inv Hbp. eapply trace_prefix_proper_aux_vis; eauto.
   - simpobs. constructor. eapply IHHeutt; eauto.
 Qed.
