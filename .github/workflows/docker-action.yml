@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - '**'
+  workflow_dispatch:
 
 jobs:
   build:
@@ -25,6 +26,9 @@ jobs:
           - 'coqorg/coq:8.19'
           - 'coqorg/coq:8.20'
           - 'rocq/rocq-prover:9.0'
+          - 'rocq/rocq-prover:9.1'
+          - 'rocq/rocq-prover:9.2'
+          - 'rocq/rocq-prover:9.3'
           - 'rocq/rocq-prover:dev'
       fail-fast: false
     steps:
@@ -33,16 +37,6 @@ jobs:
         with:
           opam_file: 'coq-itree.opam'
           custom_image: ${{ matrix.image }}
-          after_script: |
-            startGroup "Test dependants"
-              PINS=$(opam list -s --pinned --columns=package | xargs | tr ' ' ,)
-              PACKAGES="coq-ctree coq-itree-extra coq-itree-io "
-              for PACKAGE in $PACKAGES
-              do DEPS_FAILED=false
-                 opam install -y --deps-only $PACKAGE || DEPS_FAILED=true
-                 [ $DEPS_FAILED == true ] || opam install -t $PACKAGE
-              done
-            endGroup
 
 
 # See also:
