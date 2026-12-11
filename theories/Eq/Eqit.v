@@ -526,8 +526,6 @@ Qed.
 
 End eqit_gen.
 
-#[global] Hint Resolve Reflexive_eqit Reflexive_eqit_gen : reflexivity.
-
 Section eqit_eq.
 
 (** *** Properties of relation transformers. *)
