@@ -146,7 +146,7 @@ Definition one_loop_tree : itree nd unit :=
     else
       trigger (Call tt))%itree tt.
 
-Import Coq.Classes.Morphisms.
+Import Morphisms.
 
 Lemma eval_skip: rec eval_def skip ≈ Ret tt.
 Proof.

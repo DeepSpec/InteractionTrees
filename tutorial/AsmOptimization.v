@@ -63,20 +63,16 @@ Definition EQ_registers (d:value) (regs1 regs2 : registers) : Prop :=
   @eq_map _ _ _ _ d regs1 regs2.
 
 Global Instance EQ_registers_refl {d} : Reflexive (EQ_registers d).
-unfold EQ_registers. typeclasses eauto.
-Qed.
+Proof. unfold EQ_registers. typeclasses eauto. Qed.
 
 Global Instance EQ_registers_sym {d} : Symmetric (EQ_registers d).
-unfold EQ_registers. typeclasses eauto.
-Qed.
+Proof. unfold EQ_registers. typeclasses eauto. Qed.
 
 Global Instance EQ_registers_trans {d} : Transitive (EQ_registers d).
-unfold EQ_registers. typeclasses eauto.
-Qed.
+Proof. unfold EQ_registers. typeclasses eauto. Qed.
 
 Global Instance EQ_registers_eqv {d} : Equivalence (EQ_registers d).
-constructor; typeclasses eauto.
-Qed.
+Proof. constructor; typeclasses eauto. Qed.
 
 
 
@@ -84,20 +80,16 @@ Definition EQ_memory (mem1 mem2 : memory) : Prop :=
   @eq_map _ _ _ _ 0 mem1 mem2.
 
 Global Instance EQ_memory_refl : Reflexive (EQ_memory).
-unfold EQ_memory. typeclasses eauto.
-Qed.
+Proof. unfold EQ_memory. typeclasses eauto. Qed.
 
 Global Instance EQ_memory_sym : Symmetric (EQ_memory).
-unfold EQ_memory. typeclasses eauto.
-Qed.
+Proof. unfold EQ_memory. typeclasses eauto. Qed.
 
 Global Instance EQ_memory_trans : Transitive (EQ_memory).
-unfold EQ_memory. typeclasses eauto.
-Qed.
+Proof. unfold EQ_memory. typeclasses eauto. Qed.
 
 Global Instance EQ_memory_eqv : Equivalence (EQ_memory).
-constructor; typeclasses eauto.
-Qed.
+Proof. constructor; typeclasses eauto. Qed.
 
 Definition rel_asm {B} : memory * (registers * B) -> memory * (registers * B) -> Prop :=
   prod_rel EQ_memory (prod_rel (EQ_registers 0) eq).
