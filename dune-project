@@ -10,7 +10,8 @@
   (name coq-itree)
   (synopsis "Library for representing recursive and impure programs with equational reasoning")
   (depends
-    (coq (>= 8.14))
+    (dune (< 3.24~))
+    (coq (or (and (>= 8.14) (< 9.4~)) (= dev)))
     (coq-ext-lib (>= 0.11.1))
     (coq-paco (>= 4.2.1)))
   (tags ("org:deepspec"))
@@ -28,6 +29,7 @@
   (name coq-itree-extra)
   (synopsis "Extensions to coq-itree")
   (depends
+    (dune (< 3.24~))
     coq
     coq-ext-lib
     coq-paco

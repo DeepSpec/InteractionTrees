@@ -11,7 +11,7 @@ tags: ["org:deepspec"]
 homepage: "https://github.com/DeepSpec/InteractionTrees"
 bug-reports: "https://github.com/DeepSpec/InteractionTrees/issues"
 depends: [
-  "dune" {>= "2.6"}
+  "dune" {>= "2.6" & < "3.24~"}
   "coq"
   "coq-ext-lib"
   "coq-paco"

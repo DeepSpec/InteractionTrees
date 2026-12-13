@@ -217,7 +217,7 @@ Section Denote.
       | Bjmp l => ret l
       | Bbrz v y n =>
         val <- trigger (GetReg v) ;;
-        if val:nat then ret y else ret n
+        match val with O => ret y | S _ => ret n end
       | Bhalt => exit
       end.
 

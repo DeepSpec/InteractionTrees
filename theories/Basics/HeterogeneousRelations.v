@@ -773,7 +773,7 @@ Qed.
 
 #[export] Hint Unfold option_rel : core.
 
-Notation prerel E D := (forall (A B : Type), E A -> D B -> Prop ).
+Notation prerel E D := (forall (A B : Type), E A -> D B -> Prop).
 Notation postrel E D := (forall (A B : Type), E A -> A -> D B -> B -> Prop).
 
 Variant sum_prerel {E1 E2 D1 D2 : Type -> Type} (PR1 : prerel E1 D1 ) (PR2 : prerel E2 D2) 

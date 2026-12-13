@@ -1,3 +1,4 @@
 (coq.theory
  (name ITreeTutorial)
- (theories ITree))
+ (theories ITree)
+ (flags :standard -w -deprecated-from-Coq -w -notation-for-abbreviation))

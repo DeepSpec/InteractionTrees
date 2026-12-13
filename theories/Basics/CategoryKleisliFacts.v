@@ -366,8 +366,7 @@ Proof.
 Qed.
 
 Global Instance Bifunctor_Kleisli : Bifunctor (Kleisli m) sum.
-constructor; typeclasses eauto.
-Qed.
+Proof. constructor; typeclasses eauto. Qed.
 
 End BasicFacts.
 

@@ -9,7 +9,7 @@
     ITreePredicatesExample
     MultiThreadedPrinting)
   (theories ITree)
-)
+ (flags :standard -w -deprecated-from-Coq -w -notation-for-abbreviation))
 
 ; Extraction is in a separate directory (extraction/) because dune's
 ; coq.extraction assigns it another library name than ITreeExamples

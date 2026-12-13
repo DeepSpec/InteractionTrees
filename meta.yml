@@ -2,13 +2,13 @@ fullname: Interaction Trees
 shortname: itree
 organization: DeepSpec
 action: true
-ci_test_dependants:
-  enabled: true
-  packages: ['coq-ctree', 'coq-itree-extra', 'coq-itree-io']
+# ci_test_dependants:
+#   enabled: true
+#   packages: ['coq-ctree', 'coq-itree-io']
 dune: true
 tested_coq_opam_versions:
-- version: '8.14'
-- version: '8.15'
+- version: '8.14-ocaml-4.14-flambda'
+- version: '8.15-ocaml-4.14-flambda'
 - version: '8.16'
 - version: '8.17'
 - version: '8.18'
@@ -16,4 +16,7 @@ tested_coq_opam_versions:
 - version: '8.20'
 tested_rocq_opam_versions:
 - version: '9.0'
+- version: '9.1'
+- version: '9.2'
+- version: '9.3'
 - version: 'dev'

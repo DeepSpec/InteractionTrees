@@ -126,7 +126,7 @@ Module ImpNotations.
 
   Notation "'IF' i 'THEN' t 'ELSE' e 'FI'" :=
     (If i t e)
-      (at level 100,
+      (at level 0,
        right associativity,
        format
          "'[v ' 'IF'  i '/' '[' 'THEN'  t  ']' '/' '[' 'ELSE'  e ']' 'FI' ']'").
