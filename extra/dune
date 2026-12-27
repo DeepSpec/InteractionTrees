@@ -4,4 +4,4 @@
  (name ITree.Extra)
  (package coq-itree-extra)
  (theories ITree)
-)
+ (flags :standard -w -deprecated-from-Coq -w -notation-for-abbreviation))

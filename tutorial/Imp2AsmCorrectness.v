@@ -468,7 +468,7 @@ Section Linking.
     ⩯ ((fun _ =>
          denote_list e ;;
          v <- trigger (GetReg tmp_if) ;;
-         if v : value then denote_asm fp f0 else denote_asm tp f0)).
+         match v with O => denote_asm fp f0 | S _ => denote_asm tp f0 end)).
   Proof.
     unfold if_asm.
     rewrite seq_asm_correct.
@@ -530,7 +530,7 @@ Section Linking.
          | inl _ =>
            denote_list e ;;
            v <- trigger (GetReg tmp_if) ;;
-           if (v:value) then Ret (fS f0) else (denote_asm p f0;; Ret f0)
+           match v with O => Ret (fS f0) | S _ => (denote_asm p f0;; Ret f0) end
          | inr _ => Ret f0
          end)).
   Proof.

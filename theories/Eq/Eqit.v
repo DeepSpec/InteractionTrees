@@ -677,7 +677,6 @@ Qed.
 
 End eqit_gen.
 
-
 Section eqit_inv.
 
   Context {E : Type -> Type} {R1 R2} {RR : R1 -> R2 -> Prop} {b1 b2 : bool}.
@@ -1357,11 +1356,6 @@ Qed.
     reflexivity. 
 Qed.  
 End Tests.
-
-#[global] Hint Resolve Reflexive_eqit : reflexivity.
-
-
-
 
 Section eqit_eq.
 

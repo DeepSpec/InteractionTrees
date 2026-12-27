@@ -259,7 +259,7 @@ Fixpoint fib_spec (n : nat) : nat :=
   end.
 
 Definition fib_body : nat -> itree (callE nat nat +' E) nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Proof. Admitted.
 
 Definition fib n : itree E nat :=
   rec fib_body n.
@@ -307,7 +307,7 @@ Proof.
     and in fact our solution diverges for some of them.)
  *)
 Definition log (b : nat) : nat -> itree E nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Proof. Admitted.
 
 Example log_2_64 : log 2 (2 ^ 6) ≈ Ret 6.
 Proof.
