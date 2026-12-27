@@ -277,6 +277,9 @@ Lemma eqit_to_mon_go {E R1 R2} b1 b2 f (RR : R1 -> R2 -> Prop) x y :
   = eqit_mon b1 b2 f R1 R2 RR (go x) (go y).
 Proof. reflexivity. Qed.
 
+Create HintDb to_mon_obs.
+Create HintDb to_mon_go.
+
 #[global] Hint Rewrite @eqit_to_mon_obs : to_mon_obs.
 #[global] Hint Rewrite @eqit_to_mon_go  : to_mon_go.
 
@@ -377,7 +380,7 @@ Ltac clear_old_chain := match goal with | c : ?T |- forall _ : ?T, _
 Ltac tower_induction := apply tower; [inf_closed_auto|clear_old_chain].
 Tactic Notation "tower" "induction" := tower_induction. 
 
-
+(* TODO: Remove *)
 Module step_notation_tests. 
   #[local] Parameter E : Type -> Type.
   #[local] Parameter R1 R2 : Type.
@@ -393,6 +396,7 @@ Module step_notation_tests.
   #[local] Parameter (GT2 : w ≳ v).
 
 Goal eutt RR u v.
+Proof.
     (* already in the gfp <-> b gfp loop *)
     step. unstep.
     step.
@@ -967,6 +971,7 @@ Qed.
 Lemma not_euttge_proper_euttgeChain :
 ~ (forall E R1 R2 (RR : R1 -> R2 -> Prop) (c : euttgeChain),
   Proper (euttge (E := E) eq ==> euttge eq ==> flip impl) (elem c _ _ RR)).
+Proof.
   unfold Proper, respectful, flip, impl. 
   intro. 
 assert (Hfalse : euttge (E := fun _ => False) (R1 := unit) (R2 := unit) eq
@@ -1279,6 +1284,7 @@ Module Tests.
   #[local] Parameter (GT2 : w ≳ v).
 
 Goal eutt RR u v.
+Proof.
     rewrite EQUIV2.
     rewrite <- EQ2.
     eapply eq_proper_euttChain.
@@ -1299,6 +1305,7 @@ Abort.
  
   (* Test for rewrites in [eutt]: [eq_itree eq], [] *)
   Goal t ≈⟨RR⟩ w -> t ≈⟨RR⟩ w.
+  Proof.
     intros H.
     rewrite EQ1.
     rewrite EQ1 in H.
@@ -1319,7 +1326,8 @@ Abort.
 
   Definition VE := fun _ : Type => Empty_set. 
   #[local] Parameter (EQUIV_tt : eutt (E:= VE) eq (Ret tt) (Ret tt)).
-  Goal eutt (E:= VE) eq (Ret tt) (Ret tt). 
+  Goal eutt (E:= VE) eq (Ret tt) (Ret tt).
+  Proof.
     step.  
     (* This should work *)
     unstep. 
@@ -1329,6 +1337,7 @@ Abort.
     rewrite observing_observe.
 Abort. 
   Goal t ≅ u -> t ≅ u.
+  Proof.
     intros H.
     rewrite EQ1.
     rewrite EQ1 in H.
@@ -1338,6 +1347,7 @@ Abort.
 Qed. 
    (* 2. next: this: euttge RR is proper wrt eq_itree RR - make sure this works *)
   Goal t ≅ u -> v ≅⟨flip RR⟩ u -> t ≳⟨RR⟩ v -> t ≳⟨RR⟩ v.
+  Proof.
     intros EQ1 EQ2' H.
     rewrite EQ1.
     rewrite EQ2.
@@ -1349,6 +1359,7 @@ Qed.
 
   (* Test [coinduction] tactic, notations  *)
   Goal u ≈ t -> t ≈ u.
+  Proof.
     icoinduction r CIH.
     intros.
     step. 
