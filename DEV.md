@@ -164,7 +164,6 @@ for testing.
 
     + `Shallow`: One-step unfolding of cofixpoints.
     + `Eqit`: Strong bisimulation.
-    + `UpToTaus`: Weak bisimulation.
     + `SimUpToTaus`: Weak simulation.
     + `EqAxiom`: Axiom that strong bisimulation is propositional equality.
       The library exports that axiom but does not itself make use of it.
