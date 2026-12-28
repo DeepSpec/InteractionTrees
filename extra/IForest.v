@@ -400,7 +400,7 @@ Qed.
 Lemma eutt_Leaf_ : forall {E} {R} (RR : R -> Prop) (ta : itree E R)
    (IN: forall (a : R), Leaf a ta -> RR a), eutt (fun u1 u2 => u1 = u2 /\ RR u1) ta ta.
 Proof.
-  intros E R.
+  intros E R RR.
   icoinduction c CIH. intros. 
   setoid_rewrite (itree_eta ta) in IN.
   destruct (observe ta).
@@ -580,21 +580,21 @@ Definition iter_cont {I E R} (step' : I -> itree E (I + R)) :
               ITree.bind (step' i) (@iter_cont I E R step') ≈ r /\
               (forall j, step j (step' j))).
 
-Lemma eqit_Leaf_bind' {E} {R} {T} b1 b2
+Lemma eqit_Leaf_bind' b1 b2 {E} {R} {T}
     (t1 t2: itree E T) (k1 k2: T -> itree E R) :
-    eqit eq b1 b2 t1 t2 ->
-    (forall r, Leaf r t1 -> eqit eq b1 b2 (k1 r) (k2 r)) ->
-  eqit eq b1 b2 (ITree.bind t1 k1) (ITree.bind t2 k2).
+    eqit b1 b2 eq t1 t2 ->
+    (forall r, Leaf r t1 -> eqit b1 b2 eq (k1 r) (k2 r)) ->
+  eqit b1 b2 eq (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
   intros. eapply eqit_clo_bind_gen; eauto. intros; subst. 
   eapply H0. eauto. 
 Qed.
 
-Lemma eqit_Leaf_bind'' {E} {R S} {T} (RS : R -> S -> Prop) b1 b2
+Lemma eqit_Leaf_bind'' b1 b2 {E} {R S} {T} (RS : R -> S -> Prop)
     (t1 t2: itree E T) (k1: T -> itree E R) (k2 : T -> itree E S) :
-    eqit eq b1 b2 t1 t2 ->
-    (forall r, Leaf r t1 -> eqit RS b1 b2 (k1 r) (k2 r)) ->
-  eqit RS b1 b2 (ITree.bind t1 k1) (ITree.bind t2 k2).
+    eqit b1 b2 eq t1 t2 ->
+    (forall r, Leaf r t1 -> eqit b1 b2 RS (k1 r) (k2 r)) ->
+  eqit b1 b2 RS (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
   intros. eapply eqit_clo_bind_gen; eauto. intros; subst. 
   eapply H0. eauto. 
@@ -918,8 +918,8 @@ Lemma eutt_EQ_REL_Reflexive_ {E} {A} (ta : itree E A) :
   forall R, (EQ_REL ta) <= R ->
   eutt R ta ta.
 Proof.
-  revert ta.
-  icoinduction c CIH. intros ta R HEQ.
+  intros R. revert ta.
+  icoinduction c CIH. intros ta HEQ.
   desobs ta hta. 
   - econstructor. apply HEQ. red. split; auto. 
     rewrite itree_eta. rewrite hta. now constructor. 
