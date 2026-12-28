@@ -3,4 +3,4 @@
 (coq.theory
  (name ITree)
  (package coq-itree)
- (flags :standard -w -deprecated-from-Coq -w -notation-for-abbreviation))
+ (flags :standard -w -deprecated-from-Coq -w -notation-for-abbreviation -w -implicit-create-rewrite-hint-db))
