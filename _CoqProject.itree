@@ -8,6 +8,7 @@ theories/Axioms.v
 theories/Basics/Utils.v
 theories/Basics/Basics.v
 theories/Basics/HeterogeneousRelations.v
+theories/Basics/Pointwise.v
 theories/Basics/Category.v
 theories/Basics/CategoryOps.v
 theories/Basics/CategoryTheory.v

@@ -21,6 +21,7 @@ From ITree Require Import
   ITreeFacts
   Core.Subevent
   Basics.HeterogeneousRelations
+  Basics.Pointwise
   Eq.Rutt
   Props.Leaf.
 
@@ -114,23 +115,15 @@ Qed.
 
 (* Progressive [Proper] instances for [rutt] and congruence with eutt. *)
 
-(** NOTE: Borrowed from rocq-stdlib version 9.2.
-    This may be removed when the ITree library supports later versions. *)
-Notation "'forallR' x .. y , R" :=
-  (@forall_relation _ _ (fun x => .. (@forall_relation _ _ (fun y => R%signature)) ..))
-  (right associativity, at level 55, x binder, y binder) : signature_scope.
-
-#[global] Instance rutt_Proper_R {E1 E2}:
+#[global] Instance rutt_Proper_R {E1 E2 R1 R2}:
   Proper (eq_REv         (* REv *)
       ==> eq_RAns        (* RAns *)
-      ==>
-      forallR R1 R2,    (* R1 R2 *)
-      @eq_rel R1 R2  (* RR *)
+      ==> @eq_rel R1 R2  (* RR *)
       ==> eq             (* t1 *)
       ==> eq             (* t2 *)
-      ==> iff) (@rutt E1 E2).
+      ==> iff) (@rutt E1 E2 R1 R2).
 Proof.
-  intros REv1 REv2 HREv RAns1 RAns2 HRAns R1 R2 RR1 RR2 HRR t1 _ <- t2 _ <-.
+  intros REv1 REv2 HREv  RAns1 RAns2 HRAns RR1 RR2 HRR t1 _ <- t2 _ <-.
   split; intros Hrutt; 
     revert t1 t2 Hrutt; coinduction c CIH; intros t1 t2 Hrutt; 
     step in Hrutt; rcbn; 
@@ -147,19 +140,9 @@ Proof.
       intros. specialize (H0 a b H2). now apply CIH.
 Qed.
 
-(** NOTE: Extra instance needed for rewriting to work for itrees [t1 t2]
-    and relation [RR]. *)
-#[global] Instance rutt_Proper_R' {E1 E2 R1 R2}
- (REv : prerel E1 E2) (RAns : postrel E1 E2) :
-  Proper (@eq_rel R1 R2  (* RR *)
-      ==> eq             (* t1 *)
-      ==> eq             (* t2 *)
-      ==> iff) (@rutt E1 E2 REv RAns R1 R2).
-Proof. now apply rutt_Proper_R. Qed.
-
 #[global] Instance eq_proper_ruttChain {E1 E2 R1 R2 REv RAns}
-  (RR : R1 -> R2 -> Prop) (c : Chain (@rutt_mon E1 E2 REv RAns)):
-  Proper (eq_itree eq ==> eq_itree eq ==> iff) (elem c _ _ RR).
+  (RR : R1 -> R2 -> Prop) (c : Chain (@rutt_mon E1 E2 R1 R2 REv RAns RR)):
+  Proper (eq_itree eq ==> eq_itree eq ==> iff) (elem c).
 Proof.
   split; revert_until c; tower induction;
   intros IH t1 t1' Ht1 t2 t2' Ht2;
@@ -188,39 +171,27 @@ Qed.
 
 #[global] Instance eq_proper_rutt {E1 E2 R1 R2 REv RAns}
   (RR : R1 -> R2 -> Prop):
-  Proper (eq_itree eq ==> eq_itree eq ==> iff) (@rutt E1 E2 REv RAns R1 R2 RR).
+  Proper (eq_itree eq ==> eq_itree eq ==> iff) (@rutt E1 E2 R1 R2 REv RAns RR).
 Proof.
   unfold rutt. intros t1 t1' Ht1 t2 t2' Ht2.
   apply eq_proper_ruttChain; auto.
 Qed.
 
-#[global] Instance rutt_Proper_R2 {E1 E2}:
+#[global] Instance rutt_Proper_R2 {E1 E2 R1 R2}:
   Proper (eq_REv         (* REv *)
       ==> eq_RAns        (* RAns *)
-      ==>
-      forallR R1 R2,    (* R1 R2 *)
-      @eq_rel R1 R2  (* RR *)
+      ==> @eq_rel R1 R2  (* RR *)
       ==> eq_itree eq    (* t1 *)
       ==> eq_itree eq    (* t2 *)
-      ==> iff) (@rutt E1 E2).
+      ==> iff) (@rutt E1 E2 R1 R2).
 Proof.
-  intros REv1 REv2 HREv RAns1 RAns2 HRAns R1 R2 RR1 RR2 HRR t1 t1' Ht1 t2 t2' Ht2.
+  intros REv1 REv2 HREv RAns1 RAns2 HRAns RR1 RR2 HRR t1 t1' Ht1 t2 t2' Ht2.
   rewrite Ht1, Ht2. apply rutt_Proper_R; auto.
 Qed.
 
-(** NOTE: Extra instance needed for rewriting to work for itrees [t1 t2]
-    and relation [RR]. *)
-#[global] Instance rutt_Proper_R2' {E1 E2 R1 R2}
- (REv : prerel E1 E2) (RAns : postrel E1 E2) :
-  Proper (@eq_rel R1 R2  (* RR *)
-      ==> eq_itree eq    (* t1 *)
-      ==> eq_itree eq    (* t2 *)
-      ==> iff) (@rutt E1 E2 REv RAns R1 R2).
-Proof. now apply rutt_Proper_R2. Qed.
-
 #[global] Instance euttge_proper_ruttChain {E1 E2 R1 R2 REv RAns}
-  (RR : R1 -> R2 -> Prop) (c : Chain (@rutt_mon E1 E2 REv RAns)):
-  Proper (euttge eq ==> euttge eq ==> flip impl) (elem c _ _ RR).
+  (RR : R1 -> R2 -> Prop) (c : Chain (@rutt_mon E1 E2 R1 R2 REv RAns RR)):
+  Proper (euttge eq ==> euttge eq ==> flip impl) (elem c).
 Proof.
   unfold Proper, respectful, flip, impl.
   tower induction.
@@ -284,7 +255,7 @@ Qed.
 
 #[global] Instance euttge_proper_rutt {E1 E2 R1 R2 REv RAns}
   (RR : R1 -> R2 -> Prop):
-  Proper (euttge eq ==> euttge eq ==> flip impl) (@rutt E1 E2 REv RAns R1 R2 RR).
+  Proper (euttge eq ==> euttge eq ==> flip impl) (@rutt E1 E2 R1 R2 REv RAns RR).
 Proof.
   unfold rutt. intros t1 t1' Ht1 t2 t2' Ht2.
   apply euttge_proper_ruttChain; auto.
@@ -381,20 +352,16 @@ Proof.
     apply EqTauR. eapply IHHrutt; eauto.
 Qed.
 
-#[global] Instance rutt_Proper_R3 {E1 E2}:
+#[global] Instance rutt_Proper_R3 {E1 E2 R1 R2}:
   Proper (eq_REv         (* REv *)
       ==> eq_RAns        (* RAns *)
-      ==>
-      forallR R1 R2,    (* R1 R2 *)
-      @eq_rel R1 R2  (* RR *)
+      ==> @eq_rel R1 R2  (* RR *)
       ==> eutt eq        (* t1 *)
       ==> eutt eq        (* t2 *)
-      ==> iff) (@rutt E1 E2).
+      ==> iff) (@rutt E1 E2 R1 R2).
 Proof.
-  intros REv REv2 HREv RAns RAns2 HRAns R1 R2 RR RR2 HRR t1 t1' Ht1 t2 t2' Ht2.
-  rewrite <- HREv, <- HRAns.
-  transitivity (rutt REv RAns RR t1' t2'); [| now apply rutt_Proper_R].
-  clear HREv REv2 HRAns RAns2 HRR RR2.
+  intros REv REv2 HREv RAns RAns2 HRAns RR RR2 HRR t1 t1' Ht1 t2 t2' Ht2.
+  rewrite <- HREv, <- HRAns, <- HRR; clear HREv REv2 HRAns RAns2 HRR RR2.
   split; intros Hrutt.
   - eapply rutt_cong_eutt; eauto.
     rewrite rutt_flip in *. eapply rutt_cong_eutt; eauto.
@@ -403,65 +370,85 @@ Proof.
     rewrite rutt_flip in *. eapply rutt_cong_eutt; eauto.
 Qed.
 
-(** NOTE: Extra instance needed for rewriting to work for itrees [t1 t2]
-    and relation [RR]. *)
-#[global] Instance rutt_Proper_R3' {E1 E2 R1 R2}
- (REv : prerel E1 E2) (RAns : postrel E1 E2) :
-  Proper (@eq_rel R1 R2  (* RR *)
-      ==> eutt eq    (* t1 *)
-      ==> eutt eq    (* t2 *)
-      ==> iff) (@rutt E1 E2 REv RAns R1 R2).
-Proof. now apply rutt_Proper_R3. Qed.
-
 (* Bind closure and bind lemmas. *)
 
 Section RuttBind.
 Context {E1 E2 : Type -> Type}.
-Context {R1 R2 : Type}.
 Context (REv : forall (A B : Type), E1 A -> E2 B -> Prop).
 Context (RAns : forall (A B : Type), E1 A -> A -> E2 B -> B -> Prop).
-Context (RR : R1 -> R2 -> Prop).
 
-Lemma rutt_bind_chain (c : Chain (rutt_mon REv RAns)) {U1 U2}
+(** All instances of [rutt_mon REv RAns] in parallel. *)
+Definition rutt_pw :
+  mon (forall i : hrel_idx, itree E1 (hrel_dom i) -> itree E2 (hrel_cod i) -> Prop) :=
+  pointwise (fun i => rutt_mon REv RAns (hrel_rel i)).
+
+(** The most general bind lemma: both the first computations and the
+  continuations need only be related by the chain. *)
+Lemma rutt_bind_pw (c : Chain rutt_pw) :
+  forall {U1 U2 R1 R2} (UU : U1 -> U2 -> Prop) (RR : R1 -> R2 -> Prop)
+    (t1 : itree E1 U1) (t2 : itree E2 U2) k1 k2,
+  elem c (HRel UU) t1 t2 ->
+  (forall u1 u2, UU u1 u2 -> elem c (HRel RR) (k1 u1) (k2 u2)) ->
+  elem c (HRel RR) (ITree.bind t1 k1) (ITree.bind t2 k2).
+Proof.
+  pattern (elem c). revert c. apply tower.
+  - intros T HT U1 U2 R1 R2 UU RR t1 t2 k1 k2 Ht Hk x Hx.
+    eapply (HT x Hx); [exact (Ht x Hx) | intros; now apply Hk].
+  - intros c IH U1 U2 R1 R2 UU RR t1 t2 k1 k2 Ht Hk.
+    assert (Hk' : forall u1 u2, UU u1 u2 -> elem c (HRel RR) (k1 u1) (k2 u2)).
+    { intros. apply (b_chain c). now apply Hk. }
+    change (ruttF REv RAns UU (elem c (HRel UU)) (observe t1) (observe t2)) in Ht.
+    change (ruttF REv RAns RR (elem c (HRel RR))
+      (observe (ITree.bind t1 k1)) (observe (ITree.bind t2 k2))).
+    rewrite !observe_bind.
+    induction Ht; cbn.
+    + now apply Hk.
+    + constructor. eapply IH; eauto.
+    + constructor; auto. intros. eapply IH; eauto.
+    + constructor. rewrite observe_bind. exact IHHt.
+    + constructor. rewrite observe_bind. exact IHHt.
+Qed.
+
+Context {R1 R2 : Type} (RR : R1 -> R2 -> Prop).
+
+Lemma rutt_bind_chain (c : Chain (rutt_mon REv RAns RR)) {U1 U2}
   (t1 : itree E1 U1) (t2 : itree E2 U2)
   (k1 : U1 -> itree E1 R1) (k2 : U2 -> itree E2 R2) (UU : U1 -> U2 -> Prop) :
-  elem c _ _ UU t1 t2 ->
-  (forall u1 u2, UU u1 u2 -> elem c _ _ RR (k1 u1) (k2 u2)) ->
-  elem c _ _ RR (ITree.bind t1 k1) (ITree.bind t2 k2).
+  rutt REv RAns UU t1 t2 ->
+  (forall u1 u2, UU u1 u2 -> elem c (k1 u1) (k2 u2)) ->
+  elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  revert_until U2.
-  tower induction.
-  intros. rcbn in *.
-  genobs t1 ot1.
-  genobs t2 ot2.
-  hinduction H0 before RR; intros.
-  1-3: rewrite 2 observe_bind; simpobs.
-  - (* EqRet *)
-    eauto.
-  - (* EqTau *)
-    constructor.
-    eapply H0; eauto.
-    intros. step. now apply H1.
-  - (* EqVis *)
-    constructor; eauto.
-    intros. eapply H1; eauto.
-    intros. step. now apply H2.
-  - (* EqTauL *)
-    rewrite observe_bind. simpobs.
-    eapply EqTauL. now apply IHruttF.
-  - (* EqTauR *)
-    setoid_rewrite observe_bind at 2. simpobs.
-    eapply EqTauR. now apply IHruttF.
+  intros Ht Hk.
+  destruct (pointwise_lift (fun i => rutt_mon REv RAns (hrel_rel i)) (HRel RR) c) as [c' H].
+  apply H. apply (rutt_bind_pw c' UU).
+  - apply (gfp_chain c').
+    now apply (pointwise_gfp (fun i => rutt_mon REv RAns (hrel_rel i)) (HRel UU) t1 t2).
+  - intros. apply H. auto.
+Qed.
+
+(** When the first computations are related at the same [RR] as the whole
+  computations, they need only be related by the chain, so this
+  applies to a coinduction hypothesis. *)
+Lemma rutt_bind_chain_same (c : Chain (rutt_mon REv RAns RR)) t1 t2 k1 k2 :
+  elem c t1 t2 ->
+  (forall r1 r2, RR r1 r2 -> elem c (k1 r1) (k2 r2)) ->
+  elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
+Proof.
+  intros Ht Hk.
+  destruct (pointwise_lift (fun i => rutt_mon REv RAns (hrel_rel i)) (HRel RR) c) as [c' H].
+  apply H. apply (rutt_bind_pw c' RR).
+  - now apply H.
+  - intros. apply H. auto.
 Qed.
 
 Lemma rutt_bind_b {U1 U2 UU} t1 t2 k1 k2
-      (c : Chain (rutt_mon REv RAns))
-      (EQT: @rutt E1 E2 REv RAns U1 U2 UU t1 t2)
+      (c : Chain (rutt_mon REv RAns RR))
+      (EQT: @rutt E1 E2 U1 U2 REv RAns UU t1 t2)
       (EQK: forall u1 u2, UU u1 u2 -> rutt REv RAns RR (k1 u1) (k2 u2)):
-  rutt_mon REv RAns (elem c) _ _ RR (ITree.bind t1 k1) (ITree.bind t2 k2).
+  rutt_mon REv RAns RR (elem c) (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-    eapply rutt_bind_chain; intros.
-    all: now do 2 step; [apply EQT || apply EQK].
+  apply (rutt_bind_chain (chain_b c) _ _ _ _ UU EQT).
+  intros. apply (gfp_chain (chain_b c)). now apply EQK.
 Qed.
 
 End RuttBind.
@@ -476,9 +463,8 @@ Lemma rutt_bind {E1 E2 R1 R2 T1 T2}
       rutt REv RAns RT (k1 r1) (k2 r2)) ->
     rutt REv RAns RT (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  unfold rutt. eapply rutt_bind_chain; eauto.
+  unfold rutt at 3. intros. eapply rutt_bind_chain; eauto.
 Qed.
-
 
 Section RuttMrec.
   Context (D1 D2 E1 E2 : Type -> Type) (bodies1 : D1 ~> itree (D1 +' E1)) (bodies2 : D2 ~> itree (D2 +' E2)).
