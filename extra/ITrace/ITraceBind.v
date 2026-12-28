@@ -582,12 +582,12 @@ Proof.
   - simpobs. destruct (observe b) eqn : Hb.
     + cbn. taul. simpobs. to_mon. 
       rewrite <- itree_eta. 
-      specialize (IHeqitF CIH (Ret r) t1 s ); auto.
+      specialize IHeqitF with (1 := CIH) (b := (Ret r)) (t := t1); eauto.
     + cbn. rewrite Hb. taus. eapply CIH with (s := s).
       step. auto.
     + cbn. rewrite Hb. taul. rewrite <- Hb. 
-      specialize (IHeqitF CIH b t1 s ); auto.
-      assert (S = S). auto. apply IHeqitF; auto.
+      specialize IHeqitF with (1 := CIH) (b := b) (t := t1); eauto.
+      assert (S = S). auto. eapply IHeqitF; eauto.
 Qed.
 
 Lemma proper_peel_cont_eutt_r : forall (E : Type -> Type) (R S : Type)
