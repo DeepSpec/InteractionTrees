@@ -1405,11 +1405,12 @@ Qed.
 
 (** *** Transitivity properties *)
 (* TOUR *)
-#[global] Instance eqitgen_cong_eqit b1 b2 {E} {R1 R2 RR1 RR2 RS}
-       (LERR1: forall x x' y, (RR1 x x': Prop) -> (RS x' y: Prop) -> RS x y)
-       (LERR2: forall x y y', (RR2 y y': Prop) -> RS x y' -> RS x y) : 
-       Proper (eq_itree RR1 ==> eq_itree RR2 ==> flip impl) 
-              (@eqit b1 b2 E R1 R2 RS).
+#[global] Instance eqitgen_cong_eqit b1 b2 {E} {R1 R2}
+      {RR1: R1 -> R1 -> Prop} {RR2: R2 -> R2 -> Prop} {RS: R1 -> R2 -> Prop}
+      (LERR1: forall x x' y, RR1 x x' -> RS x' y -> RS x y)
+      (LERR2: forall x y y', RR2 y y' -> RS x y' -> RS x y) :
+      Proper (eq_itree RR1 ==> eq_itree RR2 ==> flip impl)
+        (@eqit b1 b2 E R1 R2 RS).
 Proof. 
 intros!; unfold flip, eq_itree in *. 
 
