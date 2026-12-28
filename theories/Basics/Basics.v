@@ -35,10 +35,7 @@ Import
     - Event handlers (if [F] is a monad)
  *)
 Notation "E ~> F" := (forall T, E T -> F T)
-  (at level 99, right associativity, only parsing) : type_scope.
-(* The same level as [->]. *)
-(* This might actually not be such a good idea. *)
-(* TODO: Determine if this is, or not, a good idea. *)
+  (at level 95, no associativity, only parsing) : type_scope.
 
 (** Identity morphism. *)
 Definition idM {E : Type -> Type} : E ~> E := fun _ e => e.
