@@ -39,36 +39,30 @@ Local Open Scope itree_scope.
 (** ** Coinductive reasoning with Pous' Enhanced Coinduction library *)
 
 (** Similarly to the way we deal with cofixpoints explained in
-      [Core.ITreeDefinition], coinductive properties are defined in two steps,
-      as greatest fixed points of monotone relations.
+  [Core.ITreeDefinition], coinductive properties are defined in two steps,
+  as greatest fixed points of monotone relation transformers [f].
 
-    - _monotonicity_ is with respect to relations ordered by set inclusion
-      (a.k.a. implication, when viewed as predicates) 
-      [(r1 <= r2) ≡ (r1 -> r2)];
+  We prove _monotonicity_ with respect to relations ordered by implication:
+  [(r1 <= r2) -> (f r1 <= f r2)];
 
-    - the [coinduction] library provides a combinator [gfp] defining the
-          greatest fixed point [gfp f] when [f] is indeed monotone.
+  Then the [coinduction] library provides a combinator [gfp] defining the
+  greatest fixed point [gfp f] when [f] is indeed monotone.
 
-    The [coinduction] library provides us with elegant machinery for
-    defining a monotone function: we simply need to prove it respects 
-    the [leq] relation on the implicit underlying lattice, though we never
-    need to mention the actual lattice itself. 
+  By thus avoiding [CoInductive] to define coinductive properties,
+  [coinduction] both spares us from thinking about guardedness of proof terms,
+  instead encoding a form of productivity visible in types, and also provides
+  us with a powerful set of tactics for reasoning about observable behaviors.
 
-    By thus avoiding [CoInductive] to define coinductive properties,
-    [coinduction] both spares us from thinking about guardedness of proof terms,
-    instead encoding a form of productivity visible in types, and also provides
-    us with a powerful set of tactics for reasoning about observable behaviors.
-
-    We have gone a step further to enrich this set of tactics with our own 
-    definitions specific to ITrees. These can be found in [Basics/Utils.v] 
-    and in this file in the [Tactics] section.
- *)
+  We have gone a step further to enrich this set of tactics with our own
+  definitions specific to ITrees. These can be found in [Basics/Utils.v]
+  and in this file in the [Tactics] section.
+*)
 
 (** We coerce [b1] and [b2] in [eqitF] (below) from [bool] to [Prop]. This makes
 it slightly easier to write and automate mechanized proofs about [eqit]: we have
 hypotheses of simply [b1] rather than [b1 = true]. *)
 
-Local Coercion is_true : bool >-> Sortclass.
+#[local] Coercion is_true : bool >-> Sortclass.
 
 Section eqit.
 
