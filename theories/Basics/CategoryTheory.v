@@ -126,7 +126,7 @@ Section OppositeCat.
      meta-variable.
      It also loops easily with the [Fun] since it can interpret it as being [Op]
      too easily.
-     I therefore don't declare them [Global] and use [Local Existing Instance] where
+     I therefore don't declare them [Global] and use [#[local] Existing Instance] where
      needed. I don't know if there's a better way to go.
    *)
   Instance Eq2_Op : Eq2 (op C) :=
