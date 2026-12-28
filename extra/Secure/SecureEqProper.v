@@ -27,9 +27,9 @@ Import MonadNotation.
 #[local] Open Scope monad_scope.
 
 
-Lemma eqit_secure_shalt_refl : forall E R1 R2 b1 b2 (RR : R1 -> R2 -> Prop) Label priv l A (e : E A) k1 k2,
+Lemma eqit_secure_shalt_refl : forall b1 b2 E R1 R2 (RR : R1 -> R2 -> Prop) Label priv l A (e : E A) k1 k2,
     (~ leq (priv _ e) l) -> empty A ->
-    eqit_secure Label priv RR b1 b2 l (Vis e k1) (Vis e k2).
+    eqit_secure b1 b2 Label priv RR l (Vis e k1) (Vis e k2).
 Proof.
   intros. step. cbn. unpriv_halt. contra_size.
 Qed.
@@ -169,19 +169,19 @@ Tactic Notation "smart_constructor" tactic3(conclude) :=
   end.
 
 (* #[global] Instance eqit_secure_proper_chain
-  {E R1 R2} (RR : R1 -> R2 -> Prop) Label priv l (b1 b2 : bool)
-  (c : Chain (secure_eqit_mon (E := E) Label priv RR b1 b2 l)) :
-  Proper (eqit_secure Label priv eq false false l ==>
-          eqit_secure Label priv eq false false l ==>
+  (b1 b2 : bool) {E R1 R2} (RR : R1 -> R2 -> Prop) Label priv l
+  (c : Chain (secure_eqit_mon b1 b2 (E := E) Label priv RR l)) :
+  Proper (eqit_secure false false Label priv eq l ==>
+          eqit_secure false false Label priv eq l ==>
           flip impl) (elem c).
 Proof. *)
 
 
 #[global] Instance eqit_secure_proper_chain
-  {E R1 R2} (RR : R1 -> R2 -> Prop) Label priv l (b1 b2 : bool)
-  (c : Chain (secure_eqit_mon (E := E) Label priv RR b1 b2 l)) :
-  Proper (eqit_secure Label priv eq false false l ==>
-          eqit_secure Label priv eq false false l ==>
+  (b1 b2 : bool) {E R1 R2} (RR : R1 -> R2 -> Prop) Label priv l
+  (c : Chain (secure_eqit_mon b1 b2 (E := E) Label priv RR l)) :
+  Proper (eqit_secure false false Label priv eq l ==>
+          eqit_secure false false Label priv eq l ==>
           flip impl) (elem c).
 Proof.
   unfold Proper, respectful, flip, impl.

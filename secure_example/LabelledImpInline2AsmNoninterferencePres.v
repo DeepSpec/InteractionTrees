@@ -61,7 +61,7 @@ Definition labelled_bisimilar {A B : Type} (RAB : A -> B -> Prop)
   forall (g_imp : map) (g_asm : memory) (regs1 regs2 : registers),
     labelled_equiv _ Γ l g_imp g_asm ->
     (*  maybe I can refactor the double product_rel to something nicer, labelled_equiv instead of Renv? *)
-    eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 Renv) RAB) true true l
+    eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 Renv) RAB) l
                 (interp_asm t1 (regs1, g_imp )) (interp_asm t2 (regs2, g_asm)).
 
 Lemma compile_preserves_ps_security : forall (c : stmt),
@@ -96,8 +96,8 @@ Proof.
   assert (Renv g_asm g_asm). reflexivity.
   assert (Renv g_imp g_imp). reflexivity.
   specialize (SecureEqEuttHalt.eqit_secure_trans) as Htrans.
-  assert (Hsec'' : eqit_secure (PreOrderOfLattice sensitivity_lat) (priv_exc_io sensitivity_lat)
-             (product_rel (product_rel top2 Renv) TT) true true l
+  assert (Hsec'' : eqit_secure true true (PreOrderOfLattice sensitivity_lat) (priv_exc_io sensitivity_lat)
+             (product_rel (product_rel top2 Renv) TT) l
              (interp_asm (denote_stmt s) (regs1, g_imp))
              (interp_asm (denote_asm (compile s) f0 ) (regs2, g_asm) )
          ).

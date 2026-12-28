@@ -58,7 +58,7 @@ Notation E0 := (impExcE sensitivity_lat +' IOE sensitivity_lat).
 Definition label_eqit_secure_impstate  (b1 b2 : bool) (Γ : privacy_map sensitivity_lat) (l : sensitivity) {R1 R2 : Type} (RR : R1 -> R2 -> Prop )
            (m1 : stateT (registers * map) (itree E0) R1)
            (m2 : stateT (registers * map ) (itree E0) R2) : Prop :=
-  forall σ1 σ2 regs1 regs2, labelled_equiv Γ l σ1 σ2 -> eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ l)) RR) b1 b2 l (m1 (regs1,σ1)) (m2 (regs2, σ2)).
+  forall σ1 σ2 regs1 regs2, labelled_equiv Γ l σ1 σ2 -> eqit_secure b1 b2 _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ l)) RR) l (m1 (regs1,σ1)) (m2 (regs2, σ2)).
 
 Definition label_state_sec_eutt {R1 R2} priv l (RR : R1 -> R2 -> Prop) m1 m2 :=
   label_eqit_secure_impstate true true  priv l RR m1 m2.
@@ -74,13 +74,13 @@ Definition sem_expr (e : expr) := interp_imp_inline (denote_expr e).
 Definition state_equiv {E R} (m1 m2 : stateT map (itree E) R) := forall (σ : map), m1 σ ≈ m2 σ.
 
 Global Instance proper_eutt_secure_eutt  {E R1 R2 RR Label priv l} : Proper (@eutt E R1 R1 eq ==> @eutt E R2 R2 eq ==> iff)
-                                                               (eqit_secure Label priv RR true true l).
+                                                               (eqit_secure true true Label priv RR l).
 Proof.
   eapply proper_eqit_secure_eqit.
 Qed.
 
 Global Instance proper_eq_itree_secure_eutt  {E R1 R2 RR Label priv l} : Proper (@eq_itree E R1 R1 eq ==> @eq_itree E R2 R2 eq ==> iff)
-                                                               (eqit_secure Label priv RR true true l).
+                                                               (eqit_secure true true Label priv RR l).
 Proof.
   repeat intro. assert (x ≈ y). rewrite H. reflexivity.
   assert (x0 ≈ y0). rewrite H0. reflexivity. rewrite H1. rewrite H2. tauto.
@@ -187,16 +187,13 @@ Lemma state_secure_eutt_equiv_ret_aux:
     RR r1 r2 ->
     (forall (σ1 σ2 : map) (regs1 regs2 : registers),
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) true
-                    true observer (interp_imp_inline t1 (regs1,σ1)) (Ret(regs2, σ2,r1))) ->
+        eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) observer (interp_imp_inline t1 (regs1,σ1)) (Ret(regs2, σ2,r1))) ->
     (forall (σ1 σ2 : map) (regs1 regs2 : registers),
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) true
-                    true observer (interp_imp_inline t2 (regs1,σ1)) (Ret(regs2, σ2,r2))) ->
+        eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) observer (interp_imp_inline t2 (regs1,σ1)) (Ret(regs2, σ2,r2))) ->
     forall (σ1 σ2 : map) (regs1 regs2 : registers),
       labelled_equiv Γ observer σ1 σ2 ->
-      eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) true
-                  true observer (interp_imp_inline t1 (regs1, σ1))
+      eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) observer (interp_imp_inline t1 (regs1, σ1))
                   (interp_imp_inline t2 (regs2, σ2)).
 Proof.
   intros R RR t1 t2 observer r1 r2 HRR Hr12 Hr1 Hr2 s1 s2 reg1 regs2 Hs12.
@@ -214,7 +211,7 @@ Proof.
     split; [cbv; auto | unfold Rst in *].
     inv PR. inv H. symmetry. auto. inv PR. symmetry. auto.
   }
-  assert (eqit_secure _ (priv_exc_io _) Rst true true observer (Ret (regs2, s2, r2) ) (Ret (regs2, s2,r1))).
+  assert (eqit_secure true true _ (priv_exc_io _) Rst observer (Ret (regs2, s2, r2) ) (Ret (regs2, s2,r1))).
   { apply secure_eqit_ret. unfold Rst in *. split; auto; cbv; auto. symmetry. auto. }
   apply eqit_secure_RR_imp with (RR1 := rcompose Rst Rst).
   {
@@ -239,12 +236,11 @@ Lemma state_secure_eutt_throw_ret_aux:
                          (ret tt) ->
     forall (σ3 σ4 : map) (regs1 regs2 : registers),
       labelled_equiv Γ observer σ3 σ4 ->
-      eqit_secure _ (priv_exc_io sensitivity_lat)
+      eqit_secure true true _ (priv_exc_io sensitivity_lat)
                   (product_rel (product_rel top2 (labelled_equiv Γ observer))
                                (sum_rel eq
                                         (fun l1 l2 : sensitivity =>
-                                           eqlat l1 bot /\ eqlat l2 bot))) true
-                  true observer
+                                           eqlat l1 bot /\ eqlat l2 bot))) observer
                   (interp_imp_inline
                                 (throw_prefix t1) (regs1, σ3))
                   (interp_imp_inline
@@ -283,16 +279,13 @@ Lemma state_secure_eutt_ret_aux:
   forall R t1 t2 (observer : sensitivity) (r1 r2 : R),
     (forall (σ1 σ2 : map) (regs1 regs2 : registers),
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) (@top2 R R)) true
-                    true observer (interp_imp_inline t1 (regs1, σ1)) (Ret(regs2, σ2,r1))) ->
+        eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) (@top2 R R)) observer (interp_imp_inline t1 (regs1, σ1)) (Ret(regs2, σ2,r1))) ->
     (forall (σ1 σ2 : map) (regs1 regs2 : registers),
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) (@top2 R R)) true
-                    true observer (interp_imp_inline t2 (regs1, σ1)) (Ret(regs2, σ2,r2))) ->
+        eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) (@top2 R R)) observer (interp_imp_inline t2 (regs1, σ1)) (Ret(regs2, σ2,r2))) ->
     (forall (σ1 σ2 : map) (regs1 regs2 : registers),
       labelled_equiv Γ observer σ1 σ2 ->
-      eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) top2) true
-                  true observer (interp_imp_inline t1 (regs1, σ1))
+      eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) top2) observer (interp_imp_inline t1 (regs1, σ1))
                   (interp_imp_inline t2 (regs2, σ2))).
 Proof.
   intros. eapply state_secure_eutt_equiv_ret_aux; eauto.

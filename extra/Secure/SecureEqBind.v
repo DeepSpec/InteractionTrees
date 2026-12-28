@@ -17,19 +17,19 @@ Import MonadNotation.
 #[local] Open Scope monad_scope.
 
 Lemma eqit_bind_shalt_aux1:
-  forall (E : Type -> Type) (S2 S1 R1 R2 : Type) (RR : R1 -> R2 -> Prop)
-    (RS : S1 -> S2 -> Prop) (b1 b2 : bool) (Label : Preorder)
+  forall (b1 b2 : bool) (E : Type -> Type) (S2 S1 R1 R2 : Type) (RR : R1 -> R2 -> Prop)
+    (RS : S1 -> S2 -> Prop) (Label : Preorder)
     (priv : forall A : Type, E A -> L) (l : L) (k1 : R1 -> itree E S1)
     (k2 : R2 -> itree E S2) (A : Type) (e : E A) (k0 : A -> itree E R1)
     (t2 : itree E R2),
     ~ leq (priv A e) l ->
     empty A ->
-    eqit_secure Label priv RR b1 b2 l (Vis e k0) t2 ->
+    eqit_secure b1 b2 Label priv RR l (Vis e k0) t2 ->
     forall (t1 : itree E R1),
       VisF e k0 = observe t1 ->
-      eqit_secure Label priv RS b1 b2 l (ITree.bind t1 k1) (ITree.bind t2 k2).
+      eqit_secure b1 b2 Label priv RS l (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  intros E S2 S1 R1 R2 RR RS b1 b2 Label priv l k1 k2 A e k0 t2 SECCHECK SIZECHECK H0 t1 Heqot1.
+  intros b1 b2 E S2 S1 R1 R2 RR RS Label priv l k1 k2 A e k0 t2 SECCHECK SIZECHECK H0 t1 Heqot1.
   step. unfold ITree.bind at 1, observe at 1. cbn. simpobs.
   cbn. rewrite itree_eta' at 1. unstep. 
   generalize dependent t2. coinduction c CIH. intros t2 Ht2.
@@ -44,18 +44,18 @@ Proof.
 Qed.
 
 Lemma eqit_bind_shalt_aux2:
-  forall (E : Type -> Type) (S2 S1 R1 R2 : Type) (RR : R1 -> R2 -> Prop)
-    (RS : S1 -> S2 -> Prop) (b1 b2 : bool) (Label : Preorder)
+  forall (b1 b2 : bool) (E : Type -> Type) (S2 S1 R1 R2 : Type) (RR : R1 -> R2 -> Prop)
+    (RS : S1 -> S2 -> Prop) (Label : Preorder)
     (priv : forall A : Type, E A -> L) (l : L) (k1 : R1 -> itree E S1)
     (k2 : R2 -> itree E S2) (A : Type) (e : E A) (k0 : A -> itree E R2)
     (t1 : itree E R1) (t2 : itree E R2),
     ~ leq (priv A e) l ->
     empty A ->
-    eqit_secure Label priv RR b1 b2 l t1 (Vis e k0) ->
+    eqit_secure b1 b2 Label priv RR l t1 (Vis e k0) ->
     VisF e k0 = observe t2 ->
-    eqit_secure Label priv RS b1 b2 l (ITree.bind t1 k1) (ITree.bind t2 k2).
+    eqit_secure b1 b2 Label priv RS l (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  intros E S2 S1 R1 R2 RR RS b1 b2 Label priv l k1 k2 A e k0 t1 t2 SECCHECK SIZECHECK H0 Heqot1.
+  intros b1 b2 E S2 S1 R1 R2 RR RS Label priv l k1 k2 A e k0 t1 t2 SECCHECK SIZECHECK H0 Heqot1.
   step. unfold ITree.bind at 2, observe at 2. cbn. simpobs.
   cbn. rewrite itree_eta'. unstep.
   generalize dependent t1. coinduction c CIH. intros t1 Ht1.
@@ -73,16 +73,16 @@ Qed.
 
 
 Lemma secure_eqit_bind_chain :
-  forall {E R1 R2 S1 S2} (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
-    b1 b2 (Lab : Preorder) (pr : forall A, E A -> L) (lev : L)
-    (c : Chain (secure_eqit_mon Lab pr RS b1 b2 lev))
+  forall b1 b2 {E R1 R2 S1 S2} (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
+    (Lab : Preorder) (pr : forall A, E A -> L) (lev : L)
+    (c : Chain (secure_eqit_mon b1 b2 Lab pr RS lev))
     (t1 : itree E R1) (t2 : itree E R2)
     (k1 : R1 -> itree E S1) (k2 : R2 -> itree E S2),
-    eqit_secure Lab pr RR b1 b2 lev t1 t2 ->
+    eqit_secure b1 b2 Lab pr RR lev t1 t2 ->
     (forall r1 r2, RR r1 r2 -> elem c (k1 r1) (k2 r2)) ->
     elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  intros E R1 R2 S1 S2 RR RS b1 b2 Lab pr lev c.
+  intros b1 b2 E R1 R2 S1 S2 RR RS Lab pr lev c.
   tower induction.
   intros IH t1 t2 k1 k2 Hsec Hcont.
   step in Hsec. genobs t1 ot1. genobs t2 ot2.
@@ -104,27 +104,27 @@ Proof.
 Qed.
 
 
-Lemma secure_eqit_bind : forall E R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
-                           b1 b2 Label priv l
+Lemma secure_eqit_bind : forall b1 b2 E R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
+                           Label priv l
     (t1 : itree E R1) (t2 : itree E R2) (k1 : R1 -> itree E S1) (k2 : R2 -> itree E S2),
-    (forall r1 r2, RR r1 r2 -> eqit_secure Label priv RS b1 b2 l (k1 r1) (k2 r2) ) ->
-    eqit_secure Label priv RR b1 b2 l t1 t2 ->
-    eqit_secure Label priv RS b1 b2 l (ITree.bind t1 k1) (ITree.bind t2 k2).
+    (forall r1 r2, RR r1 r2 -> eqit_secure b1 b2 Label priv RS l (k1 r1) (k2 r2) ) ->
+    eqit_secure b1 b2 Label priv RR l t1 t2 ->
+    eqit_secure b1 b2 Label priv RS l (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
   intros. eapply secure_eqit_bind_chain; eauto. 
 Qed. 
 
 Lemma iter_bind_shalt_aux1:
-  forall (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
-    (RB : B1 -> B2 -> Prop) (b1 b2 : bool) (Label : Preorder)
+  forall (b1 b2 : bool) (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
+    (RB : B1 -> B2 -> Prop) (Label : Preorder)
     (priv : forall A : Type, E A -> L) (l : L) (body1 : A1 -> itree E (A1 + B1))
-    (body2 : A2 -> itree E (A2 + B2)) 
+    (body2 : A2 -> itree E (A2 + B2))
     (A : Type) (e : E A) (k1 : A -> itree E (A1 + B1)) (t0 : itree E (A2 + B2)),
     ~ leq (priv A e) l ->
     empty A ->
-    eqit_secure Label priv (HeterogeneousRelations.sum_rel RA RB) b1 b2 l
+    eqit_secure b1 b2 Label priv (HeterogeneousRelations.sum_rel RA RB) l
           (Vis e k1) t0 ->
-    eqit_secure Label priv RB b1 b2 l
+    eqit_secure b1 b2 Label priv RB l
           (Vis e
                (fun x : A =>
                   ITree.bind (k1 x)
@@ -140,7 +140,7 @@ Lemma iter_bind_shalt_aux1:
                          | inr r0 => Ret r0
                          end)).
 Proof.
-  intros E B2 B1 A1 A2 RA RB b1 b2 Label priv l body1 body2 A e k1 t0 SECCHECK SIZECHECK H.
+  intros b1 b2 E B2 B1 A1 A2 RA RB Label priv l body1 body2 A e k1 t0 SECCHECK SIZECHECK H.
   generalize dependent t0. coinduction c CIH. intros t0 Ht0.
   icbn. step in Ht0. rewrite observe_bind.   
    cbn in *. inv Ht0; inv_vis_secure; cbn;  unpriv_halt; try contra_size;
@@ -153,16 +153,16 @@ Proof.
 Qed.
 
 Lemma iter_bind_shalt_aux2:
-  forall (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
-    (RB : B1 -> B2 -> Prop) (b1 b2 : bool) (Label : Preorder)
+  forall (b1 b2 : bool) (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
+    (RB : B1 -> B2 -> Prop) (Label : Preorder)
     (priv : forall A : Type, E A -> L) (l : L) (body1 : A1 -> itree E (A1 + B1))
-    (body2 : A2 -> itree E (A2 + B2)) 
+    (body2 : A2 -> itree E (A2 + B2))
     (A : Type) (e : E A) (t0 : itree E (A1 + B1)) (k2 : A -> itree E (A2 + B2)),
     ~ leq (priv A e) l ->
     empty A ->
-    eqit_secure Label priv (HeterogeneousRelations.sum_rel RA RB) b1 b2 l t0
+    eqit_secure b1 b2 Label priv (HeterogeneousRelations.sum_rel RA RB) l t0
           (Vis e k2) ->
-    eqit_secure Label priv RB b1 b2 l
+    eqit_secure b1 b2 Label priv RB l
           (ITree.bind t0
                       (fun lr : A1 + B1 =>
                          match lr with
@@ -178,7 +178,7 @@ Lemma iter_bind_shalt_aux2:
                                 | inr r0 => Ret r0
                                 end))).
 Proof.
-  intros E B2 B1 A1 A2 RA RB b1 b2 Label priv l body1 body2 A e t0 k2 SECCHECK SIZECHECK H.
+  intros b1 b2 E B2 B1 A1 A2 RA RB Label priv l body1 body2 A e t0 k2 SECCHECK SIZECHECK H.
   generalize dependent t0. coinduction c CIH. intros t0 Ht0.
   icbn. step in Ht0.
   rewrite observe_bind.   
@@ -192,13 +192,13 @@ Proof.
 Qed.
 
 Lemma iter_bind_aux:
-  forall (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
-    (RB : B1 -> B2 -> Prop) (b1 b2 : bool) (Label : Preorder)
+  forall (b1 b2 : bool) (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
+    (RB : B1 -> B2 -> Prop) (Label : Preorder)
     (priv : forall A : Type, E A -> L) (l : L) (body1 : A1 -> itree E (A1 + B1))
-    (body2 : A2 -> itree E (A2 + B2)) 
-    (c : Chain (secure_eqit_mon Label priv RB b1 b2 l))
+    (body2 : A2 -> itree E (A2 + B2))
+    (c : Chain (secure_eqit_mon b1 b2 Label priv RB l))
     (t1 : itree E (A1 + B1)) (t2 : itree E (A2 + B2)),
-    eqit_secure Label priv (HeterogeneousRelations.sum_rel RA RB) b1 b2 l t1 t2 ->
+    eqit_secure b1 b2 Label priv (HeterogeneousRelations.sum_rel RA RB) l t1 t2 ->
     (forall (a1 : A1) (a2 : A2)
     , RA a1 a2 -> elem c (ITree.iter body1 a1) (ITree.iter body2 a2)) ->
     elem c
@@ -215,7 +215,7 @@ Lemma iter_bind_aux:
                          | inr r0 => Ret r0
                          end)).
 Proof.
-  intros E B2 B1 A1 A2 RA RB b1 b2 Label priv l body1 body2 c. 
+  intros b1 b2 E B2 B1 A1 A2 RA RB Label priv l body1 body2 c.
   tower induction. intros CIH t1 t2 Ht12 Hbody. step in Ht12. 
   icbn. 
   unfold observe. cbn. 
@@ -246,13 +246,13 @@ Proof.
   - unpriv_halt. specialize (H a). do 2 step. eapply iter_bind_shalt_aux2; eauto with itree.
 Qed. 
 
-Lemma secure_eqit_iter : forall E A1 A2 B1 B2 (RA : A1 -> A2 -> Prop) (RB : B1 -> B2 -> Prop)
-                           b1 b2 Label priv l
+Lemma secure_eqit_iter : forall b1 b2 E A1 A2 B1 B2 (RA : A1 -> A2 -> Prop) (RB : B1 -> B2 -> Prop)
+                           Label priv l
                            (body1 : A1 -> itree E (A1 + B1) ) (body2 : A2 -> itree E (A2 + B2) )
                            (a1 : A1) (a2 : A2),
     RA a1 a2 ->
-    (forall a1 a2, RA a1 a2 -> eqit_secure Label priv (HeterogeneousRelations.sum_rel RA RB) b1 b2 l (body1 a1) (body2 a2) ) ->
-    eqit_secure Label priv RB b1 b2 l (ITree.iter body1 a1) (ITree.iter body2 a2).
+    (forall a1 a2, RA a1 a2 -> eqit_secure b1 b2 Label priv (HeterogeneousRelations.sum_rel RA RB) l (body1 a1) (body2 a2) ) ->
+    eqit_secure b1 b2 Label priv RB l (ITree.iter body1 a1) (ITree.iter body2 a2).
 Proof.
   intros. rename H0 into Hbody. generalize dependent a2. revert a1.
   (* look into the more general secure_eqitC closure, see if that is weakly compatible, *)
@@ -283,8 +283,8 @@ Proof.
   - unpriv_halt.  specialize (H a). do 2 step. eapply iter_bind_shalt_aux2; eauto.
 Qed.
 
-Lemma secure_eqit_ret : forall (E : Type -> Type) Label priv l b1 b2 (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (r1 : R1) (r2 : R2),
-    RR r1 r2 -> @eqit_secure E R1 R2 Label priv RR b1 b2 l (Ret r1) (Ret r2).
+Lemma secure_eqit_ret : forall b1 b2 (E : Type -> Type) Label priv l (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (r1 : R1) (r2 : R2),
+    RR r1 r2 -> @eqit_secure b1 b2 E R1 R2 Label priv RR l (Ret r1) (Ret r2).
 Proof.
   intros. step. constructor. auto.
 Qed.

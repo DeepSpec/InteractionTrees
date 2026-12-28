@@ -37,7 +37,7 @@ Definition reg_mem : Type := registers * memory.
 
 Definition low_eqit_secure_asmstate (b1 b2 : bool) (priv : var -> sensitivity) {R1 R2 : Type} (RR : R1 -> R2 -> Prop )
            (m1 : stateT reg_mem (itree (IOE lat)) R1) (m2 : stateT reg_mem (itree (IOE lat)) R2) : Prop :=
-  forall s1 s2, low_reg_mem_equiv priv s1 s2 -> eqit_secure (Lattice.PreOrderOfLattice lat) (priv_io _) (product_rel (low_reg_mem_equiv priv) RR) b1 b2 Public (m1 s1) (m2 s2).
+  forall s1 s2, low_reg_mem_equiv priv s1 s2 -> eqit_secure b1 b2 (Lattice.PreOrderOfLattice lat) (priv_io _) (product_rel (low_reg_mem_equiv priv) RR) Public (m1 s1) (m2 s2).
 
 Lemma low_reg_mem_equiv_update_public:
   forall (priv_map : privacy_map lat) (x : addr) (v : value),

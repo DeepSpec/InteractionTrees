@@ -21,10 +21,10 @@ Lemma eses_aux3:
     (m1 : itree E R2) (m2 : itree E R3),
     eutt RR2 m1 m2 ->
     forall r0 : R1,
-      secure_eqitF Label priv RR1 true true l
-                   (eqit_secure Label priv RR1 true true l) (RetF r0)
+      secure_eqitF true true Label priv RR1 l
+                   (eqit_secure true true Label priv RR1 l) (RetF r0)
                    (observe m1) ->
-      secure_eqitF Label priv (rcompose RR1 RR2) true true l
+      secure_eqitF true true Label priv (rcompose RR1 RR2) l
                    r
                    (RetF r0) (observe m2).
 Proof.
@@ -45,14 +45,14 @@ Lemma eses_aux4:
     (RR2 : R2 -> R3 -> Prop) (r : itree E R1 -> itree E R3 -> Prop)
     (m1 : itree E R2) (m2 : itree E R3),
     (forall (t1 : itree E R1) (t2 : itree E R2) (t3 : itree E R3),
-        eqit_secure Label priv RR1 true true l t1 t2 -> eutt RR2 t2 t3 -> r t1 t3) ->
+        eqit_secure true true Label priv RR1 l t1 t2 -> eutt RR2 t2 t3 -> r t1 t3) ->
     eutt RR2 m1 m2 ->
     forall (X : Type) (e : E X) (k : X -> itree E R1),
-      secure_eqitF Label priv RR1 true true l
-                   (eqit_secure Label priv RR1 true true l) (VisF e k)
+      secure_eqitF true true Label priv RR1 l
+                   (eqit_secure true true Label priv RR1 l) (VisF e k)
                    (observe m1) ->
       leq (priv X e) l ->
-      secure_eqitF Label priv (rcompose RR1 RR2) true true l
+      secure_eqitF true true Label priv (rcompose RR1 RR2) l
                    r
                    (VisF e k) (observe m2).
 Proof.
@@ -76,8 +76,8 @@ Qed.
 (*This lemma lets us lift compiler correctness results to compiler security preservation results*)
 Lemma eutt_secure_eqit_secure : forall E Label priv l R1 R2 R3 (RR1 : R1 -> R2 -> Prop) (RR2 : R2 -> R3 -> Prop)
   (t1 : itree E R1) (t2 : itree E R2) (t3 : itree E R3),
-    eqit_secure Label priv RR1 true true l t1 t2 -> eutt RR2 t2 t3 ->
-    eqit_secure Label priv (rcompose RR1 RR2) true true l t1 t3.
+    eqit_secure true true Label priv RR1 l t1 t2 -> eutt RR2 t2 t3 ->
+    eqit_secure true true Label priv (rcompose RR1 RR2) l t1 t3.
 Proof.
   intros E Label priv l R1 R2 R3 RR1 RR2. icoinduction c CIH. intros t1 t2 t3 Hsec Heutt.
   step in Heutt. step in Hsec. cbn in *.

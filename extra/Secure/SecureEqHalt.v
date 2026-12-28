@@ -20,69 +20,70 @@ Import MonadNotation.
 (* will need more propositional constraints on Preorders *)
 
 Section SecureUntimed.
+  Context (b1 b2 : bool).
   Context {E : Type -> Type} {R1 R2 : Type}.
   Context (Label : Preorder).
   Context (priv : forall A, E A -> L).
   Context (RR : R1 -> R2 -> Prop).
 
   Coercion is_true : bool >-> Sortclass.
-  Inductive secure_eqitF (b1 b2 : bool) (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree' E R1 -> itree' E R2 -> Prop :=
+  Inductive secure_eqitF (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree' E R1 -> itree' E R2 -> Prop :=
 
     (* eqitF constructors *)
-    | secEqRet r1 r2 : RR r1 r2 -> secure_eqitF b1 b2 l sim (RetF r1) (RetF r2)
-    | secEqTau t1 t2 : sim t1 t2 -> secure_eqitF b1 b2 l sim (TauF t1) (TauF t2)
-    | secEqTauL t1 ot2 (CHECK : b1) : secure_eqitF b1 b2 l sim (observe t1) ot2 -> secure_eqitF b1 b2 l sim (TauF t1) ot2
-    | secEqTauR ot1 t2 (CHECK : b2) : secure_eqitF b1 b2 l sim ot1 (observe t2) -> secure_eqitF b1 b2 l sim ot1 (TauF t2)
+    | secEqRet r1 r2 : RR r1 r2 -> secure_eqitF l sim (RetF r1) (RetF r2)
+    | secEqTau t1 t2 : sim t1 t2 -> secure_eqitF l sim (TauF t1) (TauF t2)
+    | secEqTauL t1 ot2 (CHECK : b1) : secure_eqitF l sim (observe t1) ot2 -> secure_eqitF l sim (TauF t1) ot2
+    | secEqTauR ot1 t2 (CHECK : b2) : secure_eqitF l sim ot1 (observe t2) -> secure_eqitF l sim ot1 (TauF t2)
     (* info_flow protecting coinductive constructors *)
     | EqVisPriv {A} (e : E A) k1 k2 (SECCHECK : leq (priv A e) l) :
-        ((forall a, sim (k1 a) (k2 a) : Prop)) -> secure_eqitF b1 b2 l sim (VisF e k1) (VisF e k2)
+        ((forall a, sim (k1 a) (k2 a) : Prop)) -> secure_eqitF l sim (VisF e k1) (VisF e k2)
     | EqVisUnPrivTauLCo {A} (e : E A) k1 t2 (SECCHECK : ~ leq (priv A e) l) (SIZECHECK : nonempty A) :
-        (forall a, sim (k1 a) t2) -> secure_eqitF b1 b2 l sim (VisF e k1) (TauF t2)
+        (forall a, sim (k1 a) t2) -> secure_eqitF l sim (VisF e k1) (TauF t2)
     | EqVisUnPrivTauRCo {A} (e : E A) t1 k2 (SECCHECK : ~ leq (priv A e) l) (SIZECHECK : nonempty A) :
-        (forall a, sim t1 (k2 a)) -> secure_eqitF b1 b2 l sim (TauF t1) (VisF e k2)
+        (forall a, sim t1 (k2 a)) -> secure_eqitF l sim (TauF t1) (VisF e k2)
     | EqVisUnPrivVisCo {A B} (e1 : E A) (e2 : E B) k1 k2 (SECCHECK1 : ~ leq (priv A e1) l) (SECCHECK2 : ~ leq (priv B e2) l)
         (SIZECHECK1 : nonempty A ) (SIZECHECK2 : nonempty B) :
-        (forall a b, sim (k1 a) (k2 b)) -> secure_eqitF b1 b2 l sim (VisF e1 k1) (VisF e2 k2)
+        (forall a b, sim (k1 a) (k2 b)) -> secure_eqitF l sim (VisF e1 k1) (VisF e2 k2)
     (* info_flow protecting inductive constructors *)
     | EqVisUnPrivLInd {A} (e : E A) k1 t2 (CHECK : b1) (SECCHECK : ~ leq (priv A e) l) (SIZECHECK : nonempty A) :
-        (forall a, secure_eqitF b1 b2 l sim (observe (k1 a)) (observe t2) ) ->
-        secure_eqitF b1 b2 l sim (VisF e k1) (observe t2)
+        (forall a, secure_eqitF l sim (observe (k1 a)) (observe t2) ) ->
+        secure_eqitF l sim (VisF e k1) (observe t2)
     | EqVisUnPrivRInd {A} (e : E A) t1 k2 (CHECK : b2) (SECCHECK : ~ leq (priv A e) l) (SIZECHECK : nonempty A) :
-        (forall a, secure_eqitF b1 b2 l sim (observe t1) (observe (k2 a) )) ->
-        secure_eqitF b1 b2 l sim (observe t1) (VisF e k2)
+        (forall a, secure_eqitF l sim (observe t1) (observe (k2 a) )) ->
+        secure_eqitF l sim (observe t1) (VisF e k2)
     (* info_flow protecting constructors for halting events, should capture the notion that a secret halt means
        that either it halted or it is performing some secret or silent computation and you can't tell which *)
     | EqVisUnprivHaltLTauR {A} (e : E A) k1 t2 (SECCHECK : ~ leq (priv A e) l ) (SIZECHECK : empty A) :
-        sim (Vis e k1) t2 -> secure_eqitF b1 b2 l sim (VisF e k1) (TauF t2)
+        sim (Vis e k1) t2 -> secure_eqitF l sim (VisF e k1) (TauF t2)
     | EqVisUnprivHaltRTauL {A} (e : E A) t1 k2 (SECCHECK : ~ leq (priv A e) l ) (SIZECHECK : empty A) :
-        sim t1 (Vis e k2) -> secure_eqitF b1 b2  l sim (TauF t1) (VisF e k2)
+        sim t1 (Vis e k2) -> secure_eqitF l sim (TauF t1) (VisF e k2)
     | EqVisUnprivHaltLVisR {A B} (e1 : E A) (e2 : E B) k1 k2 (SECCHECK1 : ~ leq (priv A e1) l) (SECCHECK2 : ~ leq (priv B e2) l)
             (SIZECHECK : empty A) :
-      (forall b, sim (Vis e1 k1) (k2 b) ) -> secure_eqitF b1 b2 l sim (VisF e1 k1) (VisF e2 k2)
+      (forall b, sim (Vis e1 k1) (k2 b) ) -> secure_eqitF l sim (VisF e1 k1) (VisF e2 k2)
     | EqVisUnprivHaltRVisL {A B} (e1 : E A) (e2 : E B) k1 k2 (SECCHECK1 : ~ leq (priv A e1) l) (SECCHECK2 : ~ leq (priv B e2) l)
             (SIZECHECK : empty B) :
-        (forall a, sim (k1 a) (Vis e2 k2)) -> secure_eqitF b1 b2 l sim (VisF e1 k1) (VisF e2 k2)
+        (forall a, sim (k1 a) (Vis e2 k2)) -> secure_eqitF l sim (VisF e1 k1) (VisF e2 k2)
   .
 
   Hint Constructors secure_eqitF : itree.
 
-  Definition secure_eqit_ (b1 b2 : bool) (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree E R1 -> itree E R2 -> Prop :=
-    fun t1 t2 => secure_eqitF b1 b2 l sim (observe t1) (observe t2).
+  Definition secure_eqit_ (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree E R1 -> itree E R2 -> Prop :=
+    fun t1 t2 => secure_eqitF l sim (observe t1) (observe t2).
 
   Hint Unfold secure_eqit_ : itree.
 
 
-Lemma secure_eqitF_mono b1 b2 l :
+Lemma secure_eqitF_mono l :
   Proper (respectful Coinduction.lattice.leq Coinduction.lattice.leq) 
-    (secure_eqit_ b1 b2 l).
+    (secure_eqit_ l).
   Proof.
     intros!. red; red in H0. 
     induction H0; try solve [constructor; intros; eauto 4 with itree; now apply H].
   Qed.
 
-  Definition secure_eqit_mon b1 b2 l := Build_mon (secure_eqitF_mono b1 b2 l).
+  Definition secure_eqit_mon l := Build_mon (secure_eqitF_mono l).
 
-  Definition eqit_secure b1 b2 l := gfp (secure_eqit_mon b1 b2 l).
+  Definition eqit_secure l := gfp (secure_eqit_mon l).
 
   (*
     Note that this is not reflexive (think it is symmetric and transitive)
@@ -129,20 +130,20 @@ Section eqit_secureC.
   Context (Label : Preorder) (priv : forall A, E A -> L) (l : L).
 
 (* Lemma eqit_secure_trans b1 b1' b2 b2' r t1 t2 t1' t2' RR1 RR2
-      (EQVl: eqit_secure Label priv RR1 b1 b1' l t1 t1')
-      (EQVr: eqit_secure Label priv RR2 b2 b2' l t2 t2')
+      (EQVl: eqit_secure b1 b1' Label priv RR1 l t1 t1')
+      (EQVr: eqit_secure b2 b2' Label priv RR2 l t2 t2')
       (REL: r t1' t2')
       (LERR1: forall x x' y, RR1 x x' -> RR x' y -> RR x y)
       (LERR2: forall x y y', RR2 y y' -> RR x y' -> RR x y) :
-      eqit_secure Label priv RR b1 b2' l t1 t2.
+      eqit_secure b1 b2' Label priv RR l t1 t2.
 
 
 
   Variant eqit_secure_trans_clo (b1 b2 b1' b2' : bool) (r : itree E R1 -> itree E R2 -> Prop) :
     itree E R1 -> itree E R2 -> Prop :=
         eqit_secure_trans_clo_intro t1 t2 t1' t2' RR1 RR2
-      (EQVl: eqit_secure Label priv RR1 b1 b1' l t1 t1')
-      (EQVr: eqit_secure Label priv RR2 b2 b2' l t2 t2')
+      (EQVl: eqit_secure b1 b1' Label priv RR1 l t1 t1')
+      (EQVr: eqit_secure b2 b2' Label priv RR2 l t2 t2')
       (REL: r t1' t2')
       (LERR1: forall x x' y, RR1 x x' -> RR x' y -> RR x y)
       (LERR2: forall x y y', RR2 y y' -> RR x y' -> RR x y) :
@@ -166,7 +167,7 @@ End eqit_secureC.
 
 (* TOUR: This proof *)
 Lemma eqit_secure_sym : forall b1 b2 E R1 R2 RR Label priv l (t1 : itree E R1) (t2 : itree E R2),
-    eqit_secure Label priv RR b1 b2 l t1 t2 -> eqit_secure Label priv (Basics.flip RR) b2 b1 l t2 t1.
+    eqit_secure b1 b2 Label priv RR l t1 t2 -> eqit_secure b2 b1 Label priv (Basics.flip RR) l t2 t1.
 Proof.
   intros b1 b2 E R1 R2 RR Label priv l. icoinduction c CIH.
   intros t1 t2 Hsec. step in Hsec.
@@ -178,10 +179,10 @@ Proof.
   - eapply CIH. apply H. 
 Qed. 
 
-Lemma secure_eqit_mono : forall E (b1 b2 b3 b4 : bool) R1 R2 RR1 RR2 Label priv l
+Lemma secure_eqit_mono : forall (b1 b2 b3 b4 : bool) E R1 R2 RR1 RR2 Label priv l
       (t1 : itree E R1) (t2 : itree E R2),
     (b1 -> b3) -> (b2 -> b4) -> (RR1 <= RR2) ->
-    eqit_secure Label priv RR1 b1 b2 l t1 t2 -> eqit_secure Label priv RR2 b3 b4 l t1 t2.
+    eqit_secure b1 b2 Label priv RR1 l t1 t2 -> eqit_secure b3 b4 Label priv RR2 l t1 t2.
 Proof.
   intros. generalize dependent t2. revert t1. coinduction c CIH.
   intros t1 t2 Ht12. icbn. 

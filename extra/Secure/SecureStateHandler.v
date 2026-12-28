@@ -46,7 +46,7 @@ Context (l : L).
 
 Definition state_eqit_secure {R1 R2 : Type} (b1 b2 : bool) (RR : R1 -> R2 -> Prop)
            (m1 : stateT S (itree E2) R1) (m2 : stateT S (itree E2) R2) :=
-  forall s1 s2, RS s1 s2 -> eqit_secure Label priv2 (prod_rel RS RR) b1 b2 l (m1 s1) (m2 s2).
+  forall s1 s2, RS s1 s2 -> eqit_secure b1 b2 Label priv2 (prod_rel RS RR) l (m1 s1) (m2 s2).
 
 Definition top2 {R1 R2} (r1 : R1) (r2 : R2) : Prop := True.
 
@@ -132,7 +132,7 @@ Qed.
 Lemma diverges_secure_equiv_halt_r : forall A R1 R2 RR (e : E1 A) (k : A -> itree E1 R1) (t : itree E1 R2),
     empty A ->
     ~ leq (priv1 _ e) l ->
-    eqit_secure Label priv1 RR true true l (Vis e k) t ->
+    eqit_secure true true Label priv1 RR l (Vis e k) t ->
     diverges_with (fun _ e => ~ leq (priv1 _ e) l) t.
 Proof.
   intros A R1 R2 RR e k t Hemp Hsec. revert t. coinduction c CIH.
@@ -151,7 +151,7 @@ Qed.
 Lemma diverges_secure_equiv_halt_l : forall A R1 R2 RR (e : E1 A) (k : A -> itree E1 R1) (t : itree E1 R2),
     empty A ->
     ~ leq (priv1 _ e) l ->
-    eqit_secure Label priv1 RR true true l t (Vis e k) ->
+    eqit_secure true true Label priv1 RR l t (Vis e k) ->
     diverges_with (fun _ e => ~ leq (priv1 _ e) l) t.
 Proof.
   intros A R1 R2 RR e k t Hemp Hsec. revert t. icoinduction c CIH.
@@ -177,7 +177,7 @@ Qed.
 Lemma eqit_secure_silent_diverge : forall A B RR (t1 : itree E2 A) (t2 : itree E2 B),
     diverges_with (fun _ e => ~ leq (priv2 _ e) l) t1 ->
     diverges_with (fun _ e => ~ leq (priv2 _ e) l) t2 ->
-    eqit_secure Label priv2 RR true true l t1 t2.
+    eqit_secure true true Label priv2 RR l t1 t2.
 Proof.
   intros A B RR. coinduction c CIH. intros.
   step in H; step in H0.
@@ -230,7 +230,7 @@ l) B)) (observe t2)) with (diverges_with' (fun (A : Type) (e : E2 A) => ~ leq (p
 Qed.
 
 Lemma silent_diverges_eqit_secure_spin : forall A B (RR : A -> B -> Prop) (t : itree E2 A),
-    diverges_with (fun _ e => ~ leq (priv2 _ e) l) t <-> eqit_secure Label priv2 RR true true l t (ITree.spin).
+    diverges_with (fun _ e => ~ leq (priv2 _ e) l) t <-> eqit_secure true true Label priv2 RR l t (ITree.spin).
 Proof.
   intros. split.
   { intros. eapply eqit_secure_silent_diverge; eauto. apply diverges_with_spin. }
@@ -308,7 +308,7 @@ Proof.
 Qed.
 
 Lemma interp_eqit_secure_state : forall (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (t1 : itree E1 R1) (t2 : itree E1 R2),
-    eqit_secure Label priv1 RR true true l t1 t2 ->
+    eqit_secure true true Label priv1 RR l t1 t2 ->
     state_eqit_secure true true RR (interp_state handler t1) (interp_state handler t2).
 Proof.
   intros R1 R2 RR. coinduction c CIH. intros t1 t2 Ht s1 s2 Hs. step in Ht.

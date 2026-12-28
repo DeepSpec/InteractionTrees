@@ -77,7 +77,7 @@ Ltac destruct_imp_ev := repeat match goal with
 Lemma interp_eqit_secure_imp : forall (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (priv_map : privacy_map)
                                  (t1 : itree (impExcE +' stateE +' IOE) R1 )
                                  (t2 : itree (impExcE +' stateE +' IOE) R2),
-    eqit_secure sense_preorder (priv_imp priv_map) RR true true Public t1 t2 ->
+    eqit_secure true true sense_preorder (priv_imp priv_map) RR Public t1 t2 ->
     low_eqit_secure_impstate true true priv_map RR (interp_imp t1 )  (interp_imp t2).
 Proof.
   red. intros.

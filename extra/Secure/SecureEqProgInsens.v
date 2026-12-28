@@ -95,7 +95,7 @@ Ltac contra_size :=
 #[local] Ltac taur := apply pisecEqTauR; [auto|].
 
 Lemma eqit_secure_imp_pi_eqit_scure b1 b2 E R1 R2 RR Label priv l : forall (t1 : itree E R1) (t2 : itree E R2),
-    eqit_secure Label priv RR b1 b2 l t1 t2 -> pi_eqit_secure b1 b2 Label priv RR l t1 t2.
+    eqit_secure b1 b2 Label priv RR l t1 t2 -> pi_eqit_secure b1 b2 Label priv RR l t1 t2.
 Proof.
   icoinduction c CIH. intros t1 t2 Hps. step in Hps.
   hinduction Hps before c; intros.
@@ -506,7 +506,7 @@ Proof.
 Qed. 
 
 Lemma secure_eqit_ret : forall b1 b2 (E : Type -> Type) Label priv l (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (r1 : R1) (r2 : R2),
-    RR r1 r2 -> @eqit_secure E R1 R2 Label priv RR b1 b2 l (Ret r1) (Ret r2).
+    RR r1 r2 -> @eqit_secure b1 b2 E R1 R2 Label priv RR l (Ret r1) (Ret r2).
 Proof.
   intros. step. constructor. auto.
 Qed.

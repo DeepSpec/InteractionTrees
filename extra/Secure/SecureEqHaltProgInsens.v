@@ -12,6 +12,7 @@ From ITree.Extra Require Export Secure.Labels.
 (* will need more propositional constraints on Preorders *)
 
 Section SecureUntimed.
+  Context (b1 b2 : bool).
   Context {E : Type -> Type} {R1 R2 : Type}.
   Context (Label : Preorder).
   Context (priv : forall A, E A -> L).
@@ -19,63 +20,63 @@ Section SecureUntimed.
 
   Coercion is_true : bool >-> Sortclass.
 
-  Variant secure_eqitF (b1 b2 : bool) (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree' E R1 -> itree' E R2 -> Prop :=
+  Variant secure_eqitF (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree' E R1 -> itree' E R2 -> Prop :=
 
     (* eqitF constructors *)
-    | secEqRet r1 r2 : RR r1 r2 -> secure_eqitF b1 b2 l sim (RetF r1) (RetF r2)
-    | secEqTau t1 t2 : sim t1 t2 -> secure_eqitF b1 b2 l sim (TauF t1) (TauF t2)
-    | secEqTauL t1 t2 (CHECK : b1) : sim t1 t2 -> secure_eqitF b1 b2 l sim (TauF t1) (observe t2)
-    | secEqTauR t1 t2 (CHECK : b2) : sim t1 t2 -> secure_eqitF b1 b2 l sim (observe t1) (TauF t2)
+    | secEqRet r1 r2 : RR r1 r2 -> secure_eqitF l sim (RetF r1) (RetF r2)
+    | secEqTau t1 t2 : sim t1 t2 -> secure_eqitF l sim (TauF t1) (TauF t2)
+    | secEqTauL t1 t2 (CHECK : b1) : sim t1 t2 -> secure_eqitF l sim (TauF t1) (observe t2)
+    | secEqTauR t1 t2 (CHECK : b2) : sim t1 t2 -> secure_eqitF l sim (observe t1) (TauF t2)
     (* info_flow protecting coinductive constructors *)
     | EqVisPriv {A} (e : E A) k1 k2 (SECCHECK : leq (priv A e) l) :
-        ((forall a, sim (k1 a) (k2 a) : Prop)) -> secure_eqitF b1 b2 l sim (VisF e k1) (VisF e k2)
+        ((forall a, sim (k1 a) (k2 a) : Prop)) -> secure_eqitF l sim (VisF e k1) (VisF e k2)
     | EqVisUnPrivTauLCo {A} (e : E A) k1 t2 (SECCHECK : ~ leq (priv A e) l) (SIZECHECK : nonempty A) :
-        (forall a, sim (k1 a) t2) -> secure_eqitF b1 b2 l sim (VisF e k1) (TauF t2)
+        (forall a, sim (k1 a) t2) -> secure_eqitF l sim (VisF e k1) (TauF t2)
     | EqVisUnPrivTauRCo {A} (e : E A) t1 k2 (SECCHECK : ~ leq (priv A e) l) (SIZECHECK : nonempty A) :
-        (forall a, sim t1 (k2 a)) -> secure_eqitF b1 b2 l sim (TauF t1) (VisF e k2)
+        (forall a, sim t1 (k2 a)) -> secure_eqitF l sim (TauF t1) (VisF e k2)
     | EqVisUnPrivVisCo {A B} (e1 : E A) (e2 : E B) k1 k2 (SECCHECK1 : ~ leq (priv A e1) l) (SECCHECK2 : ~ leq (priv B e2) l)
         (SIZECHECK1 : nonempty A ) (SIZECHECK2 : nonempty B) :
-        (forall a b, sim (k1 a) (k2 b)) -> secure_eqitF b1 b2 l sim (VisF e1 k1) (VisF e2 k2)
+        (forall a b, sim (k1 a) (k2 b)) -> secure_eqitF l sim (VisF e1 k1) (VisF e2 k2)
     (* info_flow protecting inductive constructors *)
     | EqVisUnPrivLInd {A} (e : E A) k1 t2 (CHECK : b1) (SECCHECK : ~ leq (priv A e) l) (SIZECHECK : nonempty A) :
         (forall a, sim (k1 a) t2) ->
-        secure_eqitF b1 b2 l sim (VisF e k1) (observe t2)
+        secure_eqitF l sim (VisF e k1) (observe t2)
     | EqVisUnPrivRInd {A} (e : E A) t1 k2 (CHECK : b2) (SECCHECK : ~ leq (priv A e) l) (SIZECHECK : nonempty A) :
         (forall a, sim t1 (k2 a) ) ->
-        secure_eqitF b1 b2 l sim (observe t1) (VisF e k2)
+        secure_eqitF l sim (observe t1) (VisF e k2)
     (* info_flow protecting constructors for halting events, should capture the notion that a secret halt means
        that either it halted or it is performing some secret or silent computation and you can't tell which *)
     | EqVisUnprivHaltLTauR {A} (e : E A) k1 t2 (SECCHECK : ~ leq (priv A e) l ) (SIZECHECK : empty A) :
-        sim (Vis e k1) t2 -> secure_eqitF b1 b2 l sim (VisF e k1) (TauF t2)
+        sim (Vis e k1) t2 -> secure_eqitF l sim (VisF e k1) (TauF t2)
     | EqVisUnprivHaltRTauL {A} (e : E A) t1 k2 (SECCHECK : ~ leq (priv A e) l ) (SIZECHECK : empty A) :
-        sim t1 (Vis e k2) -> secure_eqitF b1 b2  l sim (TauF t1) (VisF e k2)
+        sim t1 (Vis e k2) -> secure_eqitF l sim (TauF t1) (VisF e k2)
     | EqVisUnprivHaltLVisR {A B} (e1 : E A) (e2 : E B) k1 k2 (SECCHECK1 : ~ leq (priv A e1) l) (SECCHECK2 : ~ leq (priv B e2) l)
             (SIZECHECK : empty A) :
-      (forall b, sim (Vis e1 k1) (k2 b) ) -> secure_eqitF b1 b2 l sim (VisF e1 k1) (VisF e2 k2)
+      (forall b, sim (Vis e1 k1) (k2 b) ) -> secure_eqitF l sim (VisF e1 k1) (VisF e2 k2)
     | EqVisUnprivHaltRVisL {A B} (e1 : E A) (e2 : E B) k1 k2 (SECCHECK1 : ~ leq (priv A e1) l) (SECCHECK2 : ~ leq (priv B e2) l)
             (SIZECHECK : empty B) :
-        (forall a, sim (k1 a) (Vis e2 k2)) -> secure_eqitF b1 b2 l sim (VisF e1 k1) (VisF e2 k2)
+        (forall a, sim (k1 a) (Vis e2 k2)) -> secure_eqitF l sim (VisF e1 k1) (VisF e2 k2)
   .
 
   Hint Constructors secure_eqitF : itree.
 
-  Definition secure_eqit_ (b1 b2 : bool) (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree E R1 -> itree E R2 -> Prop :=
-    fun t1 t2 => secure_eqitF b1 b2 l sim (observe t1) (observe t2).
+  Definition secure_eqit_ (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree E R1 -> itree E R2 -> Prop :=
+    fun t1 t2 => secure_eqitF l sim (observe t1) (observe t2).
 
   Hint Unfold secure_eqit_ : itree.
 
-  Lemma secure_eqitF_mono b1 b2 l :
+  Lemma secure_eqitF_mono l :
     Proper (Coinduction.lattice.leq ==> Coinduction.lattice.leq)
-      (secure_eqit_ b1 b2 l).
+      (secure_eqit_ l).
   Proof.
     intros!. red; red in H0.
     destruct H0; try solve [constructor; intros; eauto with itree; now apply H].
 
   Qed.
 
-  Definition secure_eqit_mon b1 b2 l := Build_mon (secure_eqitF_mono b1 b2 l).
+  Definition secure_eqit_mon l := Build_mon (secure_eqitF_mono l).
 
-  Definition eqit_secure b1 b2 l := gfp (secure_eqit_mon b1 b2 l).
+  Definition eqit_secure l := gfp (secure_eqit_mon l).
 
   (* want and eqitC_secure which could help prove some interesting stuff
 
@@ -142,7 +143,7 @@ Definition halt : itree E R := Vis HaltE (fun _ => Tau Tau ...)
 
   Definition refl_counter : itree NonDet bool := trigger SecureFlip. (* b := Flip; return b *)
 
-  Lemma refl_counter_counter : ~ eqit_secure NatPreorder priv_counter eq true true 0 refl_counter refl_counter.
+  Lemma refl_counter_counter : ~ eqit_secure true true NatPreorder priv_counter eq 0 refl_counter refl_counter.
     Proof.
       intro Hcontra. step in Hcontra; try eapply secure_eqit_mono; eauto.
       red in Hcontra. cbn in *. inv Hcontra; ddestruction; subst.
@@ -160,13 +161,13 @@ Definition halt : itree E R := Vis HaltE (fun _ => Tau Tau ...)
     Qed.
 
 
-    Lemma halt_not_ret : forall A (a : A) k, ~ eqit_secure NatPreorder priv_counter eq true true 0 (Vis Halt k) (Ret a).
+    Lemma halt_not_ret : forall A (a : A) k, ~ eqit_secure true true NatPreorder priv_counter eq 0 (Vis Halt k) (Ret a).
     Proof.
       intros. intro Hcontra. sinv Hcontra. ddestruction; subst.
       inv SIZECHECK. contradiction.
     Qed.
 
-    Lemma halt_spin : eqit_secure NatPreorder priv_counter eq true true 0 (trigger Halt) (ITree.spin).
+    Lemma halt_spin : eqit_secure true true NatPreorder priv_counter eq 0 (trigger Halt) (ITree.spin).
     Proof.
       coinduction c CIH. step. cbn. eapply EqVisUnprivHaltLTauR.
       - intro. inv H.
@@ -179,7 +180,7 @@ Definition halt : itree E R := Vis HaltE (fun _ => Tau Tau ...)
     (*transitivity problems in presence of E void *)
     Definition refl_counter2 : itree NonDet unit := ITree.bind refl_counter (fun b : bool => if b then Ret tt else trigger PublicOut).
     (* b := SecretFlip; if b then return tt else PublicOut; return tt*)
-    Lemma refl_counter2_counter : ~ eqit_secure NatPreorder priv_counter eq true true 0 refl_counter2 refl_counter2.
+    Lemma refl_counter2_counter : ~ eqit_secure true true NatPreorder priv_counter eq 0 refl_counter2 refl_counter2.
       Proof.
         unfold refl_counter2. intro Hcontra. step in Hcontra; try eapply secure_eqit_mono; eauto.
         red in Hcontra. cbn in Hcontra. inv Hcontra; ddestruction; subst; try (inv SIZECHECK; apply H; constructor; fail).
@@ -198,31 +199,39 @@ Definition halt : itree E R := Vis HaltE (fun _ => Tau Tau ...)
       Qed.
 
 *)
-Section eqit_secureC.
+Section eqit_secure_trans_clo.
   (* might not be the order I eventually want but whatever*)
+  Context (b1 b2 b1' b2' : bool).
   Context {E: Type -> Type} {R1 R2 : Type} (RR : R1 -> R2 -> Prop).
   Context (Label : Preorder) (priv : forall A, E A -> L) (l : L).
 
 
-  Variant eqit_secure_trans_clo (b1 b2 b1' b2' : bool) (r : itree E R1 -> itree E R2 -> Prop) :
+  Variant eqit_secure_trans_clo (r : itree E R1 -> itree E R2 -> Prop) :
     itree E R1 -> itree E R2 -> Prop :=
         eqit_secure_trans_clo_intro t1 t2 t1' t2' RR1 RR2
-      (EQVl: eqit_secure Label priv RR1 b1 b1' l t1 t1')
-      (EQVr: eqit_secure Label priv RR2 b2 b2' l t2 t2')
+      (EQVl: eqit_secure b1 b1' Label priv RR1 l t1 t1')
+      (EQVr: eqit_secure b2 b2' Label priv RR2 l t2 t2')
       (REL: r t1' t2')
       (LERR1: forall x x' y, RR1 x x' -> RR x' y -> RR x y)
       (LERR2: forall x y y', RR2 y y' -> RR x y' -> RR x y) :
-      eqit_secure_trans_clo b1 b2 b1' b2' r t1 t2.
+      eqit_secure_trans_clo r t1 t2.
+
+End eqit_secure_trans_clo.
+
+Section eqit_secureC.
+  Context (b1 b2 : bool).
+  Context {E: Type -> Type} {R1 R2 : Type} (RR : R1 -> R2 -> Prop).
+  Context (Label : Preorder) (priv : forall A, E A -> L) (l : L).
 
   Hint Constructors eqit_secure_trans_clo : itree.
 
-  Definition eqit_secureC b1 b2 := eqit_secure_trans_clo b1 b2 false false.
+  Definition eqit_secureC := eqit_secure_trans_clo b1 b2 false false RR Label priv l.
   Hint Unfold eqit_secureC : itree.
 
-  Lemma eqit_secureC_mon b1 b2 r1 r2 t1 t2
-    (IN : eqit_secureC b1 b2 r1 t1 t2)
+  Lemma eqit_secureC_mon r1 r2 t1 t2
+    (IN : eqit_secureC r1 t1 t2)
     (LE: forall x y, r1 x y -> r2 x y) :
-    eqit_secureC b1 b2 r2 t1 t2.
+    eqit_secureC r2 t1 t2.
   Proof.
     destruct IN; eauto with itree.
   Qed.
@@ -250,7 +259,7 @@ Ltac unpriv_halt := try apply EqVisUnprivHaltLTauR;
 Ltac ne A := let Hne := fresh "H" in assert (Hne : nonempty A); eauto; inv Hne.
 
 Lemma eqit_secure_sym : forall b1 b2 E R1 R2 RR Label priv l (t1 : itree E R1) (t2 : itree E R2),
-    eqit_secure Label priv RR b1 b2 l t1 t2 -> eqit_secure Label priv (Basics.flip RR) b2 b1 l t2 t1.
+    eqit_secure b1 b2 Label priv RR l t1 t2 -> eqit_secure b2 b1 Label priv (Basics.flip RR) l t2 t1.
 Proof.
   intros b1 b2 E R1 R2 RR Label priv l. icoinduction c CIH.
   intros t1 t2 Hsec. step in Hsec.
@@ -258,10 +267,10 @@ Proof.
   try (constructor; eauto; intros; apply CIH; apply H).
 Qed. 
 
-Lemma secure_eqit_mono : forall E (b1 b2 b3 b4 : bool) R1 R2 RR1 RR2 Label priv l
+Lemma secure_eqit_mono : forall (b1 b2 b3 b4 : bool) E R1 R2 RR1 RR2 Label priv l
       (t1 : itree E R1) (t2 : itree E R2),
     (b1 -> b3) -> (b2 -> b4) -> (RR1 <= RR2) ->
-    eqit_secure Label priv RR1 b1 b2 l t1 t2 -> eqit_secure Label priv RR2 b3 b4 l t1 t2.
+    eqit_secure b1 b2 Label priv RR1 l t1 t2 -> eqit_secure b3 b4 Label priv RR2 l t1 t2.
 Proof.
   intros. generalize dependent t2. revert t1. coinduction c CIH.
   intros t1 t2 Ht12. icbn. 
