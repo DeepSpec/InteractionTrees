@@ -2250,6 +2250,7 @@ Section eutt_facts.
     mainly [Ret], [Tau], [Vis], [ITree.bind] and [ITree.Interp.Interp.interp].
  *)
 
+(* TODO: Split this file *)
 (** This file contains only the definition of the [eutt] relation.
     Theorems about [eutt] are split in two more modules:
 
