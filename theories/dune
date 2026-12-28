@@ -3,4 +3,4 @@
 (coq.theory
  (name ITree)
  (package coq-itree)
- (flags :standard -w -deprecated-from-Coq -w -notation-for-abbreviation))
+ (flags :standard -w -notation-for-abbreviation -w -deprecated-since-9.2))

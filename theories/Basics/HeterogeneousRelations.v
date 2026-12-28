@@ -1,4 +1,4 @@
-From Coq Require Import
+From Stdlib Require Import
      Morphisms
      Setoid
      Relation_Definitions
@@ -10,7 +10,7 @@ From ITree Require Import Basics.Utils Indexed.Sum.
 Set Warnings "-future-coercion-class-field".
 
 (* Heterogeneous relation definition, modified from
-   https://coq.inria.fr/stdlib/Coq.Relations.Relation_Definitions.html. *)
+   https://rocq-prover.org/corelib/Corelib.Relations.Relation_Definitions.html. *)
 (* A categorical account of this file is given in [CategoryRelation.v] *)
 
 #[global] Tactic Notation "intros !" := repeat intro.
