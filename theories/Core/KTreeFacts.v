@@ -87,7 +87,7 @@ Proof.
   coinduction c cih. intros. 
   specialize (eutt_body i1 i2 RI_i).
   do 2 rewrite unfold_iter.
-  eapply eqit_bind_chain. 
+  eapply eqit_bind_elem_k.
   apply eutt_body.
   intros ? ? []; econstructor; eauto. 
 Qed.

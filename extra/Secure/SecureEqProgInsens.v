@@ -3,6 +3,7 @@ From Stdlib Require Import Morphisms Program.Basics.
 
 From ITree Require Import
      Axioms
+     Basics.Pointwise
      ITree
      ITreeFacts.
 
@@ -387,40 +388,87 @@ Proof.
   intros; step; constructor; auto.
 Qed.
 
-Lemma pi_eqit_secure_bind b1 b2 E Label priv l R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop) k1 k2 :
+Section PiSecureBind.
+
+Context (b1 b2 : bool) {E : Type -> Type}.
+Context (Label : Preorder) (priv : forall A, E A -> L) (l : L).
+
+(** All instances of [pi_secure_eqit_mon b1 b2 Label priv _ l] in parallel. *)
+Definition pi_secure_eqitR_mon :
+  mon (forall R1 R2, (R1 -> R2 -> Prop) -> itree E R1 -> itree E R2 -> Prop) :=
+  pointwise3 (fun R1 R2 RR => pi_secure_eqit_mon b1 b2 Label priv RR l).
+
+(** The most general bind lemma: both the first computations and the
+  continuations need only be related by the chain. *)
+Lemma pi_secure_eqit_bind_elem (c : Chain pi_secure_eqitR_mon) :
+  forall {R1 R2 S1 S2} (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
+    (t1 : itree E R1) (t2 : itree E R2) k1 k2,
+  elem c _ _ RR t1 t2 ->
+  (forall r1 r2, RR r1 r2 -> elem c _ _ RS (k1 r1) (k2 r2)) ->
+  elem c _ _ RS (ITree.bind t1 k1) (ITree.bind t2 k2).
+Proof.
+  pattern (elem c). revert c. apply tower.
+  - intros T HT R1 R2 S1 S2 RR RS t1 t2 k1 k2 Ht Hk x Hx.
+    eapply (HT x Hx); [exact (Ht x Hx) | intros; now apply Hk].
+  - intros c IH R1 R2 S1 S2 RR RS t1 t2 k1 k2 Ht Hk.
+    assert (Hk' : forall r1 r2, RR r1 r2 -> elem c _ _ RS (k1 r1) (k2 r2)).
+    { intros. apply (b_chain c). now apply Hk. }
+    change (pi_secure_eqitF b1 b2 Label priv RR l (elem c _ _ RR) (observe t1) (observe t2)) in Ht.
+    change (pi_secure_eqitF b1 b2 Label priv RS l (elem c _ _ RS)
+      (observe (ITree.bind t1 k1)) (observe (ITree.bind t2 k2))).
+    rewrite !observe_bind.
+    destruct Ht; cbn; try rewrite <- observe_bind.
+    + now apply Hk.
+    + apply pisecEqTau. eapply IH; eauto.
+    + apply pisecEqTauL; [assumption |]. eapply IH; eauto.
+    + apply pisecEqTauR; [assumption |]. eapply IH; eauto.
+    + apply piEqVisPriv; [assumption |]. intros. eapply IH; eauto.
+    + apply piEqVisUnPrivTauLCo; [assumption |]. intros. eapply IH; eauto.
+    + apply piEqVisUnPrivTauRCo; [assumption |]. intros. eapply IH; eauto.
+    + apply piEqVisUnPrivVisCo; [assumption .. |]. intros. eapply IH; eauto.
+    + apply piEqVisUnPrivLInd; [assumption .. |]. intros. eapply IH; eauto.
+    + apply piEqVisUnPrivRInd; [assumption .. |]. intros. eapply IH; eauto.
+Qed.
+
+End PiSecureBind.
+
+(** Specialization of [pi_secure_eqit_bind_elem] to coinduction on a single [RS]. *)
+Lemma pi_secure_eqit_bind_elem_k b1 b2 E Label priv l R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop) k1 k2 :
   forall (t1 : itree E R1) (t2 : itree E R2)
   (c : Chain (pi_secure_eqit_mon b1 b2 Label priv RS l)),
     (forall (r1 : R1) (r2 : R2), RR r1 r2 -> elem c (k1 r1) (k2 r2) ) ->
     pi_eqit_secure b1 b2 Label priv RR l t1 t2 ->
     elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  #[local] Ltac by_coinduction CIH := eapply CIH; intros; 
-                                      try solve [now simpobs_subst]; 
-                                      solve [now step; apply_foralls].
-  intros t1 t2 c. revert t1 t2. tower induction.
-  intros CIH t1 t2 Hk1k2 Ht1t2.
-  step in Ht1t2. genobs t1 ot1. genobs t2 ot2; icbn. 
-  hinduction Ht1t2 before c; intros. 
-  - rewrite 2 observe_bind. simpobs. now apply Hk1k2.
-  - rewrite 2 observe_bind. simpobs. etau. 
-    by_coinduction CIH. 
-  - rewrite observe_bind. simpobs. apply pisecEqTauL; auto.
-    by_coinduction CIH.
-  - rewrite (observe_bind t3). simpobs. etau. 
-    by_coinduction CIH. 
-  - rewrite 2 observe_bind. simpobs. apply piEqVisPriv; auto. intros a.
-    by_coinduction CIH. 
-  - rewrite 2 observe_bind. simpobs. apply piEqVisUnPrivTauLCo; auto. intros a.
-    by_coinduction CIH. 
-  - rewrite 2 observe_bind. simpobs. apply piEqVisUnPrivTauRCo; auto. intros a.
-    by_coinduction CIH. 
-  - rewrite 2 observe_bind. simpobs. apply piEqVisUnPrivVisCo; auto. intros a b.
-    by_coinduction CIH. 
-  - rewrite observe_bind. simpobs. apply piEqVisUnPrivLInd; auto. intros a.
-    by_coinduction CIH. 
-  - rewrite (observe_bind t2). simpobs. apply piEqVisUnPrivRInd; auto. intros a.
-    by_coinduction CIH. 
+  intros t1 t2 c Hk Ht.
+  pose (b := fun R1 R2 (RR : R1 -> R2 -> Prop) => pi_secure_eqit_mon b1 b2 Label priv RR l).
+  destruct (pointwise3_lift b S1 S2 RS c) as [c' H].
+  apply H. apply (pi_secure_eqit_bind_elem _ _ _ _ _ c' RR).
+  - apply (gfp_chain c'). now apply (pointwise3_gfp b R1 R2 RR t1 t2).
+  - intros. apply H. auto.
 Qed.
+
+(** When the first computations are related at the same [RR] as the whole
+  computations, they need only be related by the chain, so this
+  applies to a coinduction hypothesis. *)
+Lemma pi_secure_eqit_bind_elem_same b1 b2 E Label priv l R1 R2 (RR : R1 -> R2 -> Prop) k1 k2 :
+  forall (t1 : itree E R1) (t2 : itree E R2)
+  (c : Chain (pi_secure_eqit_mon b1 b2 Label priv RR l)),
+    (forall r1 r2, RR r1 r2 -> elem c (k1 r1) (k2 r2)) ->
+    elem c t1 t2 ->
+    elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
+Proof.
+  intros t1 t2 c Hk Ht.
+  pose (b := fun R1 R2 (RR : R1 -> R2 -> Prop) => pi_secure_eqit_mon b1 b2 Label priv RR l).
+  destruct (pointwise3_lift b R1 R2 RR c) as [c' H].
+  apply H. apply (pi_secure_eqit_bind_elem _ _ _ _ _ c' RR).
+  - now apply H.
+  - intros. apply H. auto.
+Qed.
+
+#[local] Ltac by_coinduction CIH := eapply CIH; intros;
+                                    try solve [now simpobs_subst];
+                                    solve [now step; apply_foralls].
 
 Lemma pi_eqit_secure_iter_bind_aux:
   forall (b1 b2 : bool) (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)

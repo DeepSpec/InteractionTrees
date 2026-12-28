@@ -128,7 +128,7 @@ Proof.
   - rewrite H, H0.
     repeat rewrite interp_state_vis.
     specialize (Hhandler A e). inv Hhandler; try contradiction.
-    eapply pi_eqit_secure_bind; eauto.
+    eapply pi_secure_eqit_bind_elem_k; eauto.
     intros. destruct H2; destruct r1; destruct r2; cbn in *; subst.
     constructor. eapply CIH; eauto. apply H1.
   - rewrite H, H0.  rewrite interp_state_tau.
@@ -167,7 +167,7 @@ Proof.
  -  rewrite H, H0. repeat rewrite interp_state_vis.
    specialize (Hhandler A e1) as He1. specialize (Hhandler B e2) as He2.
    inv He1; inv He2; try contradiction.
-   eapply pi_eqit_secure_bind with (RR := prod_rel RS top2); eauto.
+   eapply pi_secure_eqit_bind_elem_k with (RR := prod_rel RS top2); eauto.
    + intros [? ?] [? ?] [? ?]. constructor.
      eapply CIH; eauto. apply H1.
    + apply pi_eqit_secure_RR_imp with

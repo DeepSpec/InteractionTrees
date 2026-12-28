@@ -194,7 +194,7 @@ Proof.
 Qed.
 
 (** Leaf-aware bind rule for [eqit].
-    Generalizes [eqit_bind_chain]: continuations need only be related
+    Generalizes [eqit_bind_elem_k]: continuations need only be related
     pointwise at the intersection of [UU] with the respective leaves
     of the prefixes.
   *)
@@ -428,7 +428,7 @@ Proof.
   desobs u Hu; clear u Hu; cbn.
   - constructor. eapply subtree_image; eauto. apply Leaf_Ret.
   - constructor. apply CIH. apply SubtreeTau, Hsub.
-  - to_mon. eapply eqit_bind_chain. reflexivity.
+  - to_mon. eapply eqit_bind_elem_k. reflexivity.
     intros u _ <-.
     taus. apply CIH. eapply SubtreeVis, Hsub. reflexivity.
 Qed.
@@ -443,7 +443,7 @@ Proof.
   desobs u Hu; clear u Hu; cbn.
   - constructor. eapply subtree_image; eauto. apply Leaf_Ret.
   - constructor. apply CIH. apply SubtreeTau, Hsub.
-  - to_mon. eapply eqit_bind_chain. reflexivity.
+  - to_mon. eapply eqit_bind_elem_k. reflexivity.
     intros [u1 u2] _ <-; cbn.
     taus. apply CIH. eapply SubtreeVis, Hsub. reflexivity.
 Qed.

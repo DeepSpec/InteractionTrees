@@ -29,6 +29,7 @@ From ITree Require Import
      Basics.Basics
      Basics.Utils
      Basics.HeterogeneousRelations
+     Basics.Pointwise
      Core.ITreeDefinition
      Eq.Shallow.
 
@@ -1572,6 +1573,46 @@ Proof.
   reflexivity.
 Qed.
 
+Section eqitR_mon.
+
+Context (b1 b2 : bool) {E : Type -> Type}.
+
+(** All instances of [eqit_mon b1 b2] in parallel. Use this for proofs by
+  coinduction that involve several relations [RR] at once:
+  its [gfp] is [eqit b1 b2] by [pointwise3_gfp]. *)
+Definition eqitR_mon :
+  mon (forall R1 R2, (R1 -> R2 -> Prop) -> itree E R1 -> itree E R2 -> Prop) :=
+  pointwise3 (fun R1 R2 RR => eqit_mon b1 b2 RR).
+
+(** The most general bind lemma: both the first computations and the
+  continuations need only be related by the chain. *)
+Lemma eqit_bind_elem (c : Chain eqitR_mon) :
+  forall {U1 U2 R1 R2} (UU : U1 -> U2 -> Prop) (RR : R1 -> R2 -> Prop)
+    (t1 : itree E U1) (t2 : itree E U2) k1 k2,
+  elem c _ _ UU t1 t2 ->
+  (forall u1 u2, UU u1 u2 -> elem c _ _ RR (k1 u1) (k2 u2)) ->
+  elem c _ _ RR (ITree.bind t1 k1) (ITree.bind t2 k2).
+Proof.
+  pattern (elem c). revert c. apply tower.
+  - intros T HT U1 U2 R1 R2 UU RR t1 t2 k1 k2 Ht Hk x Hx.
+    eapply (HT x Hx); [exact (Ht x Hx) | intros; now apply Hk].
+  - intros c IH U1 U2 R1 R2 UU RR t1 t2 k1 k2 Ht Hk.
+    assert (Hk' : forall u1 u2, UU u1 u2 -> elem c _ _ RR (k1 u1) (k2 u2)).
+    { intros. apply (b_chain c). now apply Hk. }
+    change (eqitF b1 b2 UU (elem c _ _ UU) (observe t1) (observe t2)) in Ht.
+    change (eqitF b1 b2 RR (elem c _ _ RR)
+      (observe (ITree.bind t1 k1)) (observe (ITree.bind t2 k2))).
+    rewrite !observe_bind.
+    induction Ht; cbn.
+    + now apply Hk.
+    + constructor. eapply IH; eauto.
+    + constructor. intros. eapply IH; eauto.
+    + constructor; [assumption |]. rewrite observe_bind. exact IHHt.
+    + constructor; [assumption |]. rewrite observe_bind. exact IHHt.
+Qed.
+
+End eqitR_mon.
+
 Section eqit_h.
 
 Context (b1 b2 : bool) {E : Type -> Type} {R1 R2 : Type} (RR : R1 -> R2 -> Prop).
@@ -1632,45 +1673,38 @@ Qed.
 often. *)
 
 
-Lemma eqit_bind_chain
+(** Specialization of [eqit_bind_elem] to coinduction on a single [RR]. *)
+Lemma eqit_bind_elem_k
  (c : Chain (eqit_mon b1 b2 RR)) {U1 U2}
  (t1 : itree E U1) (t2 : itree E U2) 
  (k1 : U1 -> itree E R1) (k2 : U2 -> itree E R2) (UU : U1 -> U2 -> Prop) : 
 eqit b1 b2 UU t1 t2 ->
 (forall u1 u2, UU u1 u2 -> elem c (k1 u1) (k2 u2)) ->
 elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
-Proof. 
-  revert_until U2. 
-  tower induction.
- - intros. 
-  step in H0. icbn.
-  genobs t1 ot1.  
-  genobs t2 ot2.
-  hinduction H0 before RR; intros; try discriminate. 
-(* be careful not to rewrite all here; this will mess up taul and taur cases. *)
-  1-3: rewrite 2 observe_bind; simpobs.
-  (* ret *)
-  + eapply H1; eauto. 
-  (* taus *)
-  + constructor.
-    eapply H; eauto. 
-    intros; step; now eapply H1.
-  (* vis *)
-  + constructor. 
-    intro. 
-    eapply H; eauto.
-    intros; step; now eapply H1.
-  (* taul *)
-  + rewrite observe_bind. 
-    simpobs. 
-    taul. 
-    eapply IHeqitF; eauto.  
-  (* taur *)
-  + setoid_rewrite observe_bind at 2. 
-    simpobs. 
-    taur. 
-    eapply IHeqitF; eauto. 
-Qed. 
+Proof.
+  intros Ht Hk.
+  destruct (pointwise3_lift (fun R1 R2 RR => eqit_mon b1 b2 RR) R1 R2 RR c) as [c' H].
+  apply H. apply (eqit_bind_elem _ _ c' UU).
+  - apply (gfp_chain c').
+    now apply (pointwise3_gfp (fun R1 R2 RR => eqit_mon b1 b2 RR) U1 U2 UU t1 t2).
+  - intros. apply H. auto.
+Qed.
+
+(** When the first computations are related at the same [RR] as the whole
+  computations, they need only be related by the chain, so this
+  applies to a coinduction hypothesis. *)
+Lemma eqit_bind_elem_same (c : Chain (eqit_mon b1 b2 RR))
+  (t1 : itree E R1) (t2 : itree E R2) k1 k2 :
+  elem c t1 t2 ->
+  (forall r1 r2, RR r1 r2 -> elem c (k1 r1) (k2 r2)) ->
+  elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
+Proof.
+  intros Ht Hk.
+  destruct (pointwise3_lift (fun R1 R2 RR => eqit_mon b1 b2 RR) R1 R2 RR c) as [c' H].
+  apply H. apply (eqit_bind_elem _ _ c' RR).
+  - now apply H.
+  - intros. apply H. auto.
+Qed.
 
 End eqit_h.
 
@@ -1683,7 +1717,7 @@ Lemma eutt_bind_eutt {U1 U2 UU} t1 t2 k1 k2
       (EQK: forall u1 u2, UU u1 u2 -> eutt RR (k1 u1) (k2 u2)):
   eutt RR (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-    unfold eutt. eapply eqit_bind_chain; eauto.  
+    unfold eutt. eapply eqit_bind_elem_k; eauto.
 Qed. 
 
 Lemma eutt_bind_b {U1 U2 UU} t1 t2 k1 k2
@@ -1692,7 +1726,7 @@ Lemma eutt_bind_b {U1 U2 UU} t1 t2 k1 k2
       (EQK: forall u1 u2, UU u1 u2 -> eutt RR (k1 u1) (k2 u2)):
   eqit_mon true true RR (elem c) (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-    eapply eqit_bind_chain; [ exact EQT | intros; now do 2 step; apply EQK ].
+    eapply eqit_bind_elem_k; [ exact EQT | intros; now do 2 step; apply EQK ].
 Qed. 
 
 End eutt_h.
@@ -1700,7 +1734,7 @@ End eutt_h.
 Ltac eret := constructor; eauto 4 with itree. 
 Ltac etau := constructor; eauto 4 with itree. 
 Ltac evis := constructor; intros; eauto 4 with itree. 
-Ltac ebind := eapply eqit_bind_chain; eauto 4 with itree.  
+Ltac ebind := eapply eqit_bind_elem_k; eauto 4 with itree.
 
 
 Lemma eutt_Tau {E R} (t1 t2 : itree E R):
@@ -1723,7 +1757,7 @@ Lemma eqit_bind' b1 b2 {E} {R1 R2 S1 S2} (RR : R1 -> R2 -> Prop)
   @eqit b1 b2 E _ _ RS (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
   intros.
-  eapply eqit_bind_chain; eauto. 
+  eapply eqit_bind_elem_k; eauto.
 Qed.
 
 Lemma eq_itree_bind {E : Type -> Type} {R1 R2 : Type} (RR : R1 -> R2 -> Prop) {U1 U2 UU} t1 t2 k1 k2
@@ -2218,7 +2252,7 @@ Lemma Proper_elem_bind X1 X2 Y1 Y2 RX SS u v k g
   eqit b1 b2 RX u v -> (forall x1 x2, RX x1 x2 -> elem c (k x1) (g x2)) ->
   elem c (@ITree.bind E X1 Y1 u k) (@ITree.bind E X2 Y2 v g).
 Proof.
-  intros. eapply eqit_bind_chain; eauto.
+  intros. eapply eqit_bind_elem_k; eauto.
 Qed. 
 
 

@@ -181,5 +181,5 @@ Lemma pi_secure_eqit_bind'
        pi_eqit_secure b1 b2 Label priv RR l t1 t2 ->
        pi_eqit_secure b1 b2 Label priv RS l (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  intros. eapply pi_eqit_secure_bind; eauto.
+  intros. eapply pi_secure_eqit_bind_elem_k; eauto.
 Qed.

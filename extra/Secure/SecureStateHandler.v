@@ -322,7 +322,7 @@ Proof.
     specialize (Hhandler A e). repeat rewrite bind_tau.
     repeat setoid_rewrite <- interp_state_tau. inv Hhandler; try contradiction.
     specialize (RESCHECK s1 s2 Hs).
-    eapply secure_eqit_bind_chain; eauto. intros [] [] []. simpl in *. subst.
+    eapply secure_eqit_bind_elem_k; eauto. intros [] [] []. simpl in *. subst.
     rewrite 2 interp_state_tau. constructor. eapply CIH; eauto. apply H.
   - rewrite Heqot1. rewrite Heqot2. rewrite interp_state_tau. rewrite interp_state_vis.
     specialize (Hhandler A e). inv Hhandler; try contradiction; try contra_size.
@@ -339,7 +339,7 @@ Proof.
   - rewrite Heqot1. rewrite Heqot2. rewrite 2 interp_state_vis.
     specialize (Hhandler _ e1) as He1. specialize (Hhandler _ e2) as He2.
     inv He1; inv He2; try contradiction; try contra_size.
-    eapply secure_eqit_bind_chain with (RR := prod_rel RS (fun _ _ => True)).
+    eapply secure_eqit_bind_elem_k with (RR := prod_rel RS (fun _ _ => True)).
     2: { intros [s1' a1] [s2' a2] [Hs' Hgar]. simpl in *. constructor. apply CIH. apply H. apply Hs'. }
     specialize (FINCHECK s1). specialize (FINCHECK0 s2). induction FINCHECK.
     + induction FINCHECK0.

@@ -147,7 +147,7 @@ Proof.
   coinduction. intros.
   rewrite !unfold_interp. step in H0. 
   induction H0; intros; subst; cbn; eauto 4 with itree; to_mon.   
-  eapply eqit_bind_chain. 
+  eapply eqit_bind_elem_k.
   - apply H.
   - intros ??[=<-]. taus; eauto 4 with itree. 
   - taul. to_mon. rewrite unfold_interp. apply IHeqitF. 
@@ -166,7 +166,7 @@ Proof.
   coinduction. intros.
   rewrite !unfold_interp. step in H0. 
   induction H0; intros; subst; cbn; try discriminate; eauto 4 with itree; to_mon.
-  eapply eqit_bind_chain. 
+  eapply eqit_bind_elem_k.
   - apply H.
   - intros ??[=<-]. taus; eauto 4 with itree. 
   - taul. to_mon. rewrite unfold_interp. apply IHeqitF. 

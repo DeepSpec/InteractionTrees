@@ -1,7 +1,9 @@
+From Stdlib Require Import Morphisms.
 From Coinduction Require Import all. 
 
 From ITree Require Import
      Axioms
+     Basics.Pointwise
      ITree
      ITreeFacts.
 
@@ -16,63 +18,73 @@ Import Monads.
 Import MonadNotation.
 #[local] Open Scope monad_scope.
 
-Lemma eqit_bind_shalt_aux1:
-  forall (b1 b2 : bool) (E : Type -> Type) (S2 S1 R1 R2 : Type) (RR : R1 -> R2 -> Prop)
-    (RS : S1 -> S2 -> Prop) (Label : Preorder)
-    (priv : forall A : Type, E A -> L) (l : L) (k1 : R1 -> itree E S1)
-    (k2 : R2 -> itree E S2) (A : Type) (e : E A) (k0 : A -> itree E R1)
-    (t2 : itree E R2),
-    ~ leq (priv A e) l ->
-    empty A ->
-    eqit_secure b1 b2 Label priv RR l (Vis e k0) t2 ->
-    forall (t1 : itree E R1),
-      VisF e k0 = observe t1 ->
-      eqit_secure b1 b2 Label priv RS l (ITree.bind t1 k1) (ITree.bind t2 k2).
+Section SecureBind.
+
+Context (b1 b2 : bool) {E : Type -> Type}.
+Context (Label : Preorder) (priv : forall A, E A -> L) (l : L).
+
+(** All instances of [secure_eqit_mon b1 b2 Label priv _ l] in parallel. *)
+Definition secure_eqitR_mon :
+  mon (forall R1 R2, (R1 -> R2 -> Prop) -> itree E R1 -> itree E R2 -> Prop) :=
+  pointwise3 (fun R1 R2 RR => secure_eqit_mon b1 b2 Label priv RR l).
+
+#[global] Instance eq_itree_proper_secureR (c : Chain secure_eqitR_mon)
+  {R1 R2} (RR : R1 -> R2 -> Prop) :
+  Proper (eq_itree eq ==> eq_itree eq ==> iff) (elem c _ _ RR).
 Proof.
-  intros b1 b2 E S2 S1 R1 R2 RR RS Label priv l k1 k2 A e k0 t2 SECCHECK SIZECHECK H0 t1 Heqot1.
-  step. unfold ITree.bind at 1, observe at 1. cbn. simpobs.
-  cbn. rewrite itree_eta' at 1. unstep. 
-  generalize dependent t2. coinduction c CIH. intros t2 Ht2.
-  step in Ht2. icbn.  
-  unfold ITree.bind at 1. unfold observe at 2. cbn in *.
-  inv Ht2; ddestruction; subst; try contra_size; try contradiction; try rewrite <- H; cbn;
-  try unpriv_halt; eapply CIH; eauto;
-  try solve [step; rewrite H in H1; apply H1].
-  - now step. 
-  - apply H0. 
-  - contra_size. 
+  destruct (pointwise3_proj (fun R1 R2 RR => secure_eqit_mon b1 b2 Label priv RR l)
+    c R1 R2 RR) as [c' H].
+  intros t1 t1' H1 t2 t2' H2.
+  etransitivity; [symmetry; apply (H t1 t2) |].
+  etransitivity; [| apply (H t1' t2')].
+  now apply eq_itree_proper_secureChain.
 Qed.
 
-Lemma eqit_bind_shalt_aux2:
-  forall (b1 b2 : bool) (E : Type -> Type) (S2 S1 R1 R2 : Type) (RR : R1 -> R2 -> Prop)
-    (RS : S1 -> S2 -> Prop) (Label : Preorder)
-    (priv : forall A : Type, E A -> L) (l : L) (k1 : R1 -> itree E S1)
-    (k2 : R2 -> itree E S2) (A : Type) (e : E A) (k0 : A -> itree E R2)
-    (t1 : itree E R1) (t2 : itree E R2),
-    ~ leq (priv A e) l ->
-    empty A ->
-    eqit_secure b1 b2 Label priv RR l t1 (Vis e k0) ->
-    VisF e k0 = observe t2 ->
-    eqit_secure b1 b2 Label priv RS l (ITree.bind t1 k1) (ITree.bind t2 k2).
+(** The most general bind lemma: both the first computations and the
+  continuations need only be related by the chain. *)
+Lemma secure_eqit_bind_elem (c : Chain secure_eqitR_mon) :
+  forall {R1 R2 S1 S2} (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
+    (t1 : itree E R1) (t2 : itree E R2) k1 k2,
+  elem c _ _ RR t1 t2 ->
+  (forall r1 r2, RR r1 r2 -> elem c _ _ RS (k1 r1) (k2 r2)) ->
+  elem c _ _ RS (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  intros b1 b2 E S2 S1 R1 R2 RR RS Label priv l k1 k2 A e k0 t1 t2 SECCHECK SIZECHECK H0 Heqot1.
-  step. unfold ITree.bind at 2, observe at 2. cbn. simpobs.
-  cbn. rewrite itree_eta'. unstep.
-  generalize dependent t1. coinduction c CIH. intros t1 Ht1.
-  step in Ht1. icbn.  
-  unfold ITree.bind at 1, observe at 1. cbn in *.
-  inv Ht1; ddestruction; subst; try contra_size; try contradiction; cbn;
-  try unpriv_halt; try contra_size; try (eapply CIH; eauto).
-  - now step. 
-  - rewrite <- H0. step. apply H1. 
-  - apply H1.  
+  pattern (elem c). revert c. apply tower.
+  - intros T HT R1 R2 S1 S2 RR RS t1 t2 k1 k2 Ht Hk x Hx.
+    eapply (HT x Hx); [exact (Ht x Hx) | intros; now apply Hk].
+  - intros c IH R1 R2 S1 S2 RR RS t1 t2 k1 k2 Ht Hk.
+    assert (Hk' : forall r1 r2, RR r1 r2 -> elem c _ _ RS (k1 r1) (k2 r2)).
+    { intros. apply (b_chain c). now apply Hk. }
+    change (secure_eqitF b1 b2 Label priv RR l (elem c _ _ RR) (observe t1) (observe t2)) in Ht.
+    change (secure_eqitF b1 b2 Label priv RS l (elem c _ _ RS)
+      (observe (ITree.bind t1 k1)) (observe (ITree.bind t2 k2))).
+    rewrite !observe_bind.
+    induction Ht; cbn; try rewrite <- observe_bind.
+    + now apply Hk.
+    + constructor. eapply IH; eauto.
+    + constructor; [assumption |]. rewrite observe_bind. exact IHHt.
+    + constructor; [assumption |]. rewrite observe_bind. exact IHHt.
+    + constructor; [assumption |]. intros. eapply IH; eauto.
+    + apply EqVisUnPrivTauLCo; [assumption .. |]. intros. eapply IH; eauto.
+    + apply EqVisUnPrivTauRCo; [assumption .. |]. intros. eapply IH; eauto.
+    + apply EqVisUnPrivVisCo; [assumption .. |]. intros. eapply IH; eauto.
+    + apply EqVisUnPrivLInd; [assumption .. |]. intros. rewrite !observe_bind. apply H0.
+    + apply EqVisUnPrivRInd; [assumption .. |]. intros. rewrite !observe_bind. apply H0.
+    (* Halting events *)
+    + apply EqVisUnprivHaltLTauR; [assumption .. |].
+      rewrite <- bind_vis. eapply IH; eauto.
+    + apply EqVisUnprivHaltRTauL; [assumption .. |].
+      rewrite <- bind_vis. eapply IH; eauto.
+    + apply EqVisUnprivHaltLVisR; [assumption .. |]. intros.
+      rewrite <- bind_vis. eapply IH; eauto.
+    + apply EqVisUnprivHaltRVisL; [assumption .. |]. intros.
+      rewrite <- bind_vis. eapply IH; eauto.
 Qed.
 
+End SecureBind.
 
-
-
-
-Lemma secure_eqit_bind_chain :
+(** Specialization of [secure_eqit_bind_elem] to coinduction on a single [RS]. *)
+Lemma secure_eqit_bind_elem_k :
   forall b1 b2 {E R1 R2 S1 S2} (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
     (Lab : Preorder) (pr : forall A, E A -> L) (lev : L)
     (c : Chain (secure_eqit_mon b1 b2 Lab pr RS lev))
@@ -82,27 +94,33 @@ Lemma secure_eqit_bind_chain :
     (forall r1 r2, RR r1 r2 -> elem c (k1 r1) (k2 r2)) ->
     elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  intros b1 b2 E R1 R2 S1 S2 RR RS Lab pr lev c.
-  tower induction.
-  intros IH t1 t2 k1 k2 Hsec Hcont.
-  step in Hsec. genobs t1 ot1. genobs t2 ot2.
-  hinduction Hsec before IH; intros.
-  - apply simpobs in Heqot1. apply simpobs in Heqot2. rewrite Heqot1, Heqot2. repeat rewrite bind_ret_l. now apply Hcont.
-  - apply simpobs in Heqot1. apply simpobs in Heqot2. rewrite Heqot1, Heqot2. repeat rewrite bind_tau. constructor. eapply IH; [apply H | intros rr1 rr2 HRR; apply (b_chain c); now apply Hcont].
-  - apply simpobs in Heqot1. rewrite Heqot1. rewrite bind_tau. constructor; auto. eapply IHHsec; eauto.
-  - apply simpobs in Heqot2. rewrite Heqot2. rewrite bind_tau. constructor; auto. eapply IHHsec; eauto.
-  - apply simpobs in Heqot1. apply simpobs in Heqot2. rewrite Heqot1, Heqot2. repeat rewrite bind_vis. constructor; auto. intros a. eapply IH; [apply H | intros rr1 rr2 HRR; apply (b_chain c); now apply Hcont].
-  - apply simpobs in Heqot1. apply simpobs in Heqot2. rewrite Heqot1, Heqot2. rewrite bind_vis, bind_tau. unpriv_co. eapply IH; [apply H | intros rr1 rr2 HRR; apply (b_chain c); now apply Hcont].
-  - apply simpobs in Heqot1. apply simpobs in Heqot2. rewrite Heqot1, Heqot2. rewrite bind_tau, bind_vis. unpriv_co. eapply IH; [apply H | intros rr1 rr2 HRR; apply (b_chain c); now apply Hcont].
-  - apply simpobs in Heqot1. apply simpobs in Heqot2. rewrite Heqot1, Heqot2. repeat rewrite bind_vis. unpriv_co. eapply IH; [apply H | intros rr1 rr2 HRR; apply (b_chain c); now apply Hcont].
-  - apply simpobs in Heqot1. rewrite Heqot1. rewrite bind_vis. unpriv_ind. eapply H0; eauto.
-  - apply simpobs in Heqot2. rewrite Heqot2. rewrite bind_vis. unpriv_ind. eapply H0; eauto.
-  - apply (gfp_bchain c). eapply eqit_bind_shalt_aux1; eauto. step. rewrite <- Heqot2. cbn. unpriv_halt. eauto.
-  - apply (gfp_bchain c). eapply eqit_bind_shalt_aux2; eauto. step. rewrite <- Heqot1. cbn. unpriv_halt. eauto.
-  - apply (gfp_bchain c). eapply eqit_bind_shalt_aux1 with (e := e1); eauto. step. rewrite <- Heqot2. cbn. unpriv_halt.
-  - apply (gfp_bchain c). eapply eqit_bind_shalt_aux2 with (e := e2); eauto. step. rewrite <- Heqot1. cbn. unpriv_halt.
+  intros * Ht Hk.
+  pose (b := fun R1 R2 (RR : R1 -> R2 -> Prop) => secure_eqit_mon b1 b2 Lab pr RR lev).
+  destruct (pointwise3_lift b S1 S2 RS c) as [c' H].
+  apply H. apply (secure_eqit_bind_elem _ _ _ _ _ c' RR).
+  - apply (gfp_chain c'). now apply (pointwise3_gfp b R1 R2 RR t1 t2).
+  - intros. apply H. auto.
 Qed.
 
+(** When the first computations are related at the same [RR] as the whole
+  computations, they need only be related by the chain, so this
+  applies to a coinduction hypothesis. *)
+Lemma secure_eqit_bind_elem_same :
+  forall b1 b2 {E R1 R2} (RR : R1 -> R2 -> Prop)
+    (Lab : Preorder) (pr : forall A, E A -> L) (lev : L)
+    (c : Chain (secure_eqit_mon b1 b2 Lab pr RR lev))
+    (t1 : itree E R1) (t2 : itree E R2) k1 k2,
+    elem c t1 t2 ->
+    (forall r1 r2, RR r1 r2 -> elem c (k1 r1) (k2 r2)) ->
+    elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
+Proof.
+  intros * Ht Hk.
+  pose (b := fun R1 R2 (RR : R1 -> R2 -> Prop) => secure_eqit_mon b1 b2 Lab pr RR lev).
+  destruct (pointwise3_lift b R1 R2 RR c) as [c' H].
+  apply H. apply (secure_eqit_bind_elem _ _ _ _ _ c' RR).
+  - now apply H.
+  - intros. apply H. auto.
+Qed.
 
 Lemma secure_eqit_bind : forall b1 b2 E R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
                            Label priv l
@@ -111,7 +129,7 @@ Lemma secure_eqit_bind : forall b1 b2 E R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS 
     eqit_secure b1 b2 Label priv RR l t1 t2 ->
     eqit_secure b1 b2 Label priv RS l (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  intros. eapply secure_eqit_bind_chain; eauto. 
+  intros. eapply secure_eqit_bind_elem_k; eauto.
 Qed. 
 
 Lemma iter_bind_shalt_aux1:

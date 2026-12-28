@@ -378,13 +378,13 @@ Context (REv : forall (A B : Type), E1 A -> E2 B -> Prop).
 Context (RAns : forall (A B : Type), E1 A -> A -> E2 B -> B -> Prop).
 
 (** All instances of [rutt_mon REv RAns] in parallel. *)
-Definition rutt_pw :
+Definition ruttR_mon :
   mon (forall R1 R2, (R1 -> R2 -> Prop) -> itree E1 R1 -> itree E2 R2 -> Prop) :=
   pointwise3 (fun R1 R2 RR => rutt_mon REv RAns RR).
 
 (** The most general bind lemma: both the first computations and the
   continuations need only be related by the chain. *)
-Lemma rutt_bind_pw (c : Chain rutt_pw) :
+Lemma rutt_bind_elem (c : Chain ruttR_mon) :
   forall {U1 U2 R1 R2} (UU : U1 -> U2 -> Prop) (RR : R1 -> R2 -> Prop)
     (t1 : itree E1 U1) (t2 : itree E2 U2) k1 k2,
   elem c _ _ UU t1 t2 ->
@@ -411,7 +411,8 @@ Qed.
 
 Context {R1 R2 : Type} (RR : R1 -> R2 -> Prop).
 
-Lemma rutt_bind_chain (c : Chain (rutt_mon REv RAns RR)) {U1 U2}
+(** Specialization of [rutt_bind_elem] to coinduction on a single [RR]. *)
+Lemma rutt_bind_elem_k (c : Chain (rutt_mon REv RAns RR)) {U1 U2}
   (t1 : itree E1 U1) (t2 : itree E2 U2)
   (k1 : U1 -> itree E1 R1) (k2 : U2 -> itree E2 R2) (UU : U1 -> U2 -> Prop) :
   rutt REv RAns UU t1 t2 ->
@@ -420,7 +421,7 @@ Lemma rutt_bind_chain (c : Chain (rutt_mon REv RAns RR)) {U1 U2}
 Proof.
   intros Ht Hk.
   destruct (pointwise3_lift (fun R1 R2 RR => rutt_mon REv RAns RR) R1 R2 RR c) as [c' H].
-  apply H. apply (rutt_bind_pw c' UU).
+  apply H. apply (rutt_bind_elem c' UU).
   - apply (gfp_chain c').
     now apply (pointwise3_gfp (fun R1 R2 RR => rutt_mon REv RAns RR) U1 U2 UU t1 t2).
   - intros. apply H. auto.
@@ -429,14 +430,14 @@ Qed.
 (** When the first computations are related at the same [RR] as the whole
   computations, they need only be related by the chain, so this
   applies to a coinduction hypothesis. *)
-Lemma rutt_bind_chain_same (c : Chain (rutt_mon REv RAns RR)) t1 t2 k1 k2 :
+Lemma rutt_bind_elem_same (c : Chain (rutt_mon REv RAns RR)) t1 t2 k1 k2 :
   elem c t1 t2 ->
   (forall r1 r2, RR r1 r2 -> elem c (k1 r1) (k2 r2)) ->
   elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
   intros Ht Hk.
   destruct (pointwise3_lift (fun R1 R2 RR => rutt_mon REv RAns RR) R1 R2 RR c) as [c' H].
-  apply H. apply (rutt_bind_pw c' RR).
+  apply H. apply (rutt_bind_elem c' RR).
   - now apply H.
   - intros. apply H. auto.
 Qed.
@@ -447,7 +448,7 @@ Lemma rutt_bind_b {U1 U2 UU} t1 t2 k1 k2
       (EQK: forall u1 u2, UU u1 u2 -> rutt REv RAns RR (k1 u1) (k2 u2)):
   rutt_mon REv RAns RR (elem c) (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  apply (rutt_bind_chain (chain_b c) _ _ _ _ UU EQT).
+  apply (rutt_bind_elem_k (chain_b c) _ _ _ _ UU EQT).
   intros. apply (gfp_chain (chain_b c)). now apply EQK.
 Qed.
 
@@ -463,7 +464,7 @@ Lemma rutt_bind {E1 E2 R1 R2 T1 T2}
       rutt REv RAns RT (k1 r1) (k2 r2)) ->
     rutt REv RAns RT (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  unfold rutt at 3. intros. eapply rutt_bind_chain; eauto.
+  unfold rutt at 3. intros. eapply rutt_bind_elem_k; eauto.
 Qed.
 
 Section RuttMrec.
