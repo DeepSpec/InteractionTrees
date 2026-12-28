@@ -353,8 +353,7 @@ Proof.
     rewrite bind_tau.
     taus. 
     specialize (CIH xa).
-    symmetry. 
-    rewrite <- bind_ret_l. symmetry. 
+    rewrite <- bind_ret_l with (r := inl xa).
     apply CIH. 
   - (* If we exit the first loop *)
     rewrite ! bind_ret_l.
