@@ -74,11 +74,6 @@ Section eqit.
 
       Then the desired equivalence relation is obtained by setting
       [RR := eq] (with [R1 = R2]).
-
-      The lattice on which the greatest fixed point is taken quantifies
-      over types: [forall R1 R2, (R1 -> R2 -> Prop) -> itree E R1 -> itree E R2 -> Prop].
-      This allows chains to work uniformly across all type instantiations,
-      which is essential for the up-to bind principle.
    *)
   Context {E : Type -> Type}.
 
@@ -114,23 +109,23 @@ Section eqit.
   .
   Hint Constructors eqitF : itree.
 
-  Definition eqit_ b1 b2
-    (sim : forall R1 R2, (R1 -> R2 -> Prop) -> itree E R1 -> itree E R2 -> Prop) :
-    forall R1 R2, (R1 -> R2 -> Prop) -> itree E R1 -> itree E R2 -> Prop :=
-    fun R1 R2 RR t1 t2 => eqitF RR b1 b2 (sim R1 R2 RR) (observe t1) (observe t2).
+  Definition eqit_ {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2
+    (sim : itree E R1 -> itree E R2 -> Prop) :
+    itree E R1 -> itree E R2 -> Prop :=
+    fun t1 t2 => eqitF RR b1 b2 sim (observe t1) (observe t2).
   Hint Unfold eqit_ : itree.
   (** [eqitF] and [eqit_] are both monotone. *)
 
-  Lemma eqitF_mono b1 b2 : Proper (leq ==> leq) (eqit_ b1 b2).
+  Lemma eqitF_mono {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 : Proper (leq ==> leq) (eqit_ RR b1 b2).
   Proof. monauto. Qed. 
 
   (* The monotone relation `b`. `eqit` is `gfp b`. *)
 
-  Definition eqit_mon b1 b2 : mon (forall R1 R2, (R1 -> R2 -> Prop) -> itree E R1 -> itree E R2 -> Prop) :=
-    {| body := eqit_ b1 b2 ; Hbody := eqitF_mono b1 b2 |}.
+  Definition eqit_mon {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 : mon (itree E R1 -> itree E R2 -> Prop) :=
+    {| body := eqit_ RR b1 b2 ; Hbody := eqitF_mono RR b1 b2 |}.
 
   Definition eqit {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 : itree E R1 -> itree E R2 -> Prop :=
-    gfp (eqit_mon b1 b2) R1 R2 RR.
+    gfp (eqit_mon RR b1 b2).
 
   (** Strong bisimulation on itrees. If [eqit RR t1 t2],
       we say that [t1] and [t2] are (strongly) bisimilar. As hinted
@@ -144,10 +139,9 @@ Section eqit.
   Definition euttge {R1 R2} (RR : R1 -> R2 -> Prop) := eqit RR true false.
 
 End eqit.
-Arguments eqit_ {E} b1 b2 sim R1 R2 RR t1 t2/.
+Arguments eqit_ {E R1 R2} RR b1 b2 sim t1 t2/.
 Arguments eqit {E R1 R2} RR b1 b2 _ _.
-Arguments eqit_mon {E} b1 b2. 
-
+Arguments eqit_mon {E R1 R2} RR b1 b2.
 
 (** Notation of [eqit] and [eqitF]. You can write
     [≅] using [[\cong]]
@@ -164,11 +158,11 @@ Arguments eqit_mon {E} b1 b2.
     Infix "{≅⟨ R ⟩}" := (eqitF R false false (eq_itree _)) (at level 70) : type_scope.
     Infix "{≅}" := (eqitF eq false false (eq_itree _)) (at level 70, only parsing) : type_scope.
     (* b (elem) *)
-    Infix "{[≅⟨ R ⟩]}" := (eqitF R false false (elem _ _ _ _)) (at level 70) : type_scope.
-    Infix "{[≅]}" := (eqitF eq false false (elem _ _ _ _)) (at level 70, only parsing) : type_scope.
+    Infix "{[≅⟨ R ⟩]}" := (eqitF R false false (elem _)) (at level 70) : type_scope.
+    Infix "{[≅]}" := (eqitF eq false false (elem _)) (at level 70, only parsing) : type_scope.
     (* elem *)
-    Infix "[≅⟨ R ⟩]" := (@elem _ _ (eqit_mon false false) _ _ _ R) (at level 70) : type_scope.
-    Infix "[≅]" := (@elem _ _ (eqit_mon false false) _ _ _ eq) (at level 70) : type_scope.
+    Infix "[≅⟨ R ⟩]" := (@elem _ _ (eqit_mon R false false) _) (at level 70) : type_scope.
+    Infix "[≅]" := (@elem _ _ (eqit_mon eq false false) _) (at level 70) : type_scope.
 
     (* eutt and relative functions *)
     (* gfp *)
@@ -178,11 +172,11 @@ Arguments eqit_mon {E} b1 b2.
     Infix "{≈⟨ R ⟩}" := (eqitF R true true (eutt _)) (at level 70) : type_scope.
     Infix "{≈}" := (eqitF eq true true (eutt _)) (at level 70, only parsing) : type_scope.
     (* b (elem) *)
-    Infix "{[≈⟨ R ⟩]}" := (eqitF R true true (elem _ _ _ _)) (at level 70) : type_scope.
-    Infix "{[≈]}" := (eqitF eq true true (elem _ _ _ _)) (at level 70, only parsing) : type_scope.
+    Infix "{[≈⟨ R ⟩]}" := (eqitF R true true (elem _)) (at level 70) : type_scope.
+    Infix "{[≈]}" := (eqitF eq true true (elem _)) (at level 70, only parsing) : type_scope.
     (* elem *)
-    Infix "[≈⟨ R ⟩]" := (@elem _ _ (eqit_mon true true) _ _ _ R) (at level 70) : type_scope.
-    Infix "[≈]" := (@elem _ _ (eqit_mon true true) _ _ _ eq) (at level 70) : type_scope.
+    Infix "[≈⟨ R ⟩]" := (@elem _ _ (eqit_mon R true true) _) (at level 70) : type_scope.
+    Infix "[≈]" := (@elem _ _ (eqit_mon eq true true) _) (at level 70) : type_scope.
 
     (* euttge and relative functions *)
     (* gfp *)
@@ -192,20 +186,19 @@ Arguments eqit_mon {E} b1 b2.
     Infix "{≳⟨ R ⟩}" := (eqitF R true false (euttge _)) (at level 70) : type_scope.
     Infix "{≳}" := (eqitF eq true false (euttge _)) (at level 70, only parsing) : type_scope.
     (* b (elem) *)
-    Infix "{[≳⟨ R ⟩]}" := (eqitF R true false (elem _ _ _ _)) (at level 70) : type_scope.
-    Infix "{[≳]}" := (eqitF eq true false (elem _ _ _ _)) (at level 70, only parsing) : type_scope.
+    Infix "{[≳⟨ R ⟩]}" := (eqitF R true false (elem _)) (at level 70) : type_scope.
+    Infix "{[≳]}" := (eqitF eq true false (elem _)) (at level 70, only parsing) : type_scope.
     (* elem *)
-    Infix "[≳⟨ R ⟩]" := (@elem _ _ (eqit_mon true false) _ _ _ R) (at level 70) : type_scope.
-    Infix "[≳]" := (@elem _ _ (eqit_mon true false) _ _ _ eq) (at level 70) : type_scope.
+    Infix "[≳⟨ R ⟩]" := (@elem _ _ (eqit_mon R true false) _) (at level 70) : type_scope.
+    Infix "[≳]" := (@elem _ _ (eqit_mon eq true false) _) (at level 70) : type_scope.
 
     (* chains *)
-    Notation euttChain := (Chain (eqit_mon true true)).
-    Notation euttgeChain := (Chain (eqit_mon true false)).
-    Notation eq_itreeChain := (Chain (eqit_mon false false)).
+    Notation euttChain RR := (Chain (eqit_mon RR true true)).
+    Notation euttgeChain RR := (Chain (eqit_mon RR true false)).
+    Notation eq_itreeChain RR := (Chain (eqit_mon RR false false)).
     
     (* makes [observe] a bit nicer to look at *)
     Notation "⊙ x" := (observe x) (only printing, at level 10).
-    
 
     (* begin hide *)
     #[global] Hint Constructors eqitF : itree.
@@ -238,7 +231,7 @@ Ltac icbn_in h := repeat red in h.
 (* Typically, you will not invoke these tactics manually. *)
 Ltac refold :=
   repeat match goal with
-  | |- context[gfp (@eqit_mon ?E ?b1 ?b2) ?R1 ?R2 ?RR] =>
+  | |- context[gfp (@eqit_mon ?E ?R1 ?R2 ?RR ?b1 ?b2)] =>
       fold (@eqit E R1 R2 RR b1 b2);
       try fold (@eq_itree E _ _);
       try fold (@euttge E _ _);
@@ -247,7 +240,7 @@ Ltac refold :=
 
 Ltac refold_in h :=
   match type of h with
-  | context[gfp (@eqit_mon ?E ?b1 ?b2) ?R1 ?R2 ?RR] =>
+  | context[gfp (@eqit_mon ?E ?R1 ?R2 ?RR ?b1 ?b2)] =>
       fold (@eqit E R1 R2 RR b1 b2) in h;
       try fold (@eq_itree E _ _) in h;
       try fold (@euttge E _ _) in h;
@@ -262,13 +255,13 @@ Ltac refold_in h :=
    
    *)
 Lemma eqit_to_mon_obs {E R1 R2} b1 b2 f (RR : R1 -> R2 -> Prop) t1 t2 :
-  @eqitF E R1 R2 RR b1 b2 (f R1 R2 RR) (observe t1) (observe t2)
-  = eqit_mon b1 b2 f R1 R2 RR t1 t2.
+  @eqitF E R1 R2 RR b1 b2 f (observe t1) (observe t2)
+  = eqit_mon RR b1 b2 f t1 t2.
 Proof. reflexivity. Qed.
 
 Lemma eqit_to_mon_go {E R1 R2} b1 b2 f (RR : R1 -> R2 -> Prop) x y :
-  @eqitF E R1 R2 RR b1 b2 (f R1 R2 RR) x y
-  = eqit_mon b1 b2 f R1 R2 RR (go x) (go y).
+  @eqitF E R1 R2 RR b1 b2 f x y
+  = eqit_mon RR b1 b2 f (go x) (go y).
 Proof. reflexivity. Qed.
 
 Create HintDb to_mon_obs.
@@ -381,7 +374,7 @@ Module step_notation_tests.
   #[local] Parameter RR : R1 -> R2 -> Prop.
   #[local] Parameter t u : itree E R1.
   #[local] Parameter v w : itree E R2.
-  #[local] Parameter eqc : (Chain (@eqit_mon E false false)).
+  #[local] Parameter eqc : (Chain (@eqit_mon E R2 R2 eq false false)).
   #[local] Parameter (EQ1 : t ≅ u).
   #[local] Parameter (EQUIV1 : t ≈ u).
   #[local] Parameter (EQ2 : v ≅ w).
@@ -397,11 +390,11 @@ Proof.
     Fail step. 
     unstep. 
     Fail unstep.  
-    assert (eqitF eq false false (elem eqc _ _ eq) (observe v) (observe w)).
+    assert (eqitF eq false false (elem eqc) (observe v) (observe w)).
     step.
     (* now in the loop *)
     step. unstep. Fail unstep. step. Fail step. now (unstep; apply EQ2). 
-    assert ((elem eqc _ _ eq) v w).
+    assert ((elem eqc) v w).
     step. step. 
     (* now in the loop *)
     step. unstep. Fail unstep. step. Fail step. now (unstep; apply EQ2). 
@@ -651,7 +644,7 @@ Proof.
 Qed.
 
 #[global] Instance Reflexive_elem (b1 b2: bool) (HR : Reflexive RR)
-  {c: Chain (@eqit_mon E b1 b2)}: Reflexive (elem c R R RR).
+  {c: Chain (@eqit_mon E R R RR b1 b2)}: Reflexive (elem c).
 Proof.
   red; intro x.
   apply (gfp_chain c).
@@ -659,15 +652,15 @@ Proof.
 Qed.
 
 Lemma inf_closed_Symmetric_at :
-  inf_closed (X := forall R1 R2, (R1 -> R2 -> Prop) -> itree E R1 -> itree E R2 -> Prop)
-    (fun x => Symmetric (x R R RR)).
+  inf_closed (X := itree E R -> itree E R -> Prop)
+    (fun x => Symmetric x).
 Proof.
   intros T HT x y Hxy.
   intros z Hz. apply HT; auto.
 Qed.
 
 #[global] Instance Symmetric_elem (b: bool) (HS : Symmetric RR)
-  {c: Chain (@eqit_mon E b b)}: Symmetric (elem c R R RR).
+  {c: Chain (@eqit_mon E R R RR b b)}: Symmetric (elem c).
 Proof.
   revert c. apply (tower inf_closed_Symmetric_at).
   intros c Hsym. intros!. apply Symmetric_eqitF; auto.
@@ -722,8 +715,8 @@ Section eqit_inv.
   Qed. 
 
   Lemma eqitF_inv_Tau t1 t2 :
-    @eqitF E R1 R2 RR b1 b2 (gfp (eqit_mon b1 b2) R1 R2 RR) (TauF t1) (TauF t2)
-    -> eqitF RR b1 b2 (gfp (eqit_mon b1 b2) R1 R2 RR) (observe t1) (observe t2).
+    @eqitF E R1 R2 RR b1 b2 (gfp (eqit_mon RR b1 b2)) (TauF t1) (TauF t2)
+    -> eqitF RR b1 b2 (gfp (eqit_mon RR b1 b2)) (observe t1) (observe t2).
   Proof.
     intros.
     remember (TauF t1) as ot1. 
@@ -799,8 +792,8 @@ Proof.
 Qed.
 
 #[global] Instance euttge_proper_euttChain {E R1 R2}
-  (RR : R1 -> R2 -> Prop) (c : euttChain):
-  Proper (euttge (E := E) eq ==> euttge eq ==> flip impl) (elem c _ _ RR).
+  (RR : R1 -> R2 -> Prop) (c : euttChain RR):
+  Proper (euttge (E := E) eq ==> euttge eq ==> flip impl) (elem c).
 Proof with eauto with itree.
   unfold Proper, respectful, flip, impl.
   tower induction.
@@ -872,20 +865,20 @@ Qed.
 
 (* here chain_b lifts b to elements of the chain... *)
 #[global] Instance euttge_proper_euttChain_mon {E R1 R2}
-  (RR : R1 -> R2 -> Prop) (c : euttChain):
+  (RR : R1 -> R2 -> Prop) (c : euttChain RR):
   Proper ((euttge (E := E) eq) ==> (euttge eq) ==> flip impl) 
-         (eqit_mon true true (elem c) R1 R2 RR).
+         (eqit_mon RR true true (elem c)).
 Proof.
   eapply euttge_proper_euttChain with (c := chain_b c); eauto.  
 Qed. 
 
 (* ... and chain_gfp lifts the gfp. *)
 #[global] Instance euttge_proper_eutt  {E R1 R2}
-  (RR : R1 -> R2 -> Prop) (c : Chain (@eqit_mon E true true)):
+  (RR : R1 -> R2 -> Prop) (c : Chain (@eqit_mon E R1 R2 RR true true)):
   Proper ((euttge (E := E) eq) ==> (euttge eq) ==> flip impl)  
          (eutt RR). 
 Proof.
-  eapply euttge_proper_euttChain with (c := (chain_gfp (eqit_mon true true))); eauto.  
+  eapply euttge_proper_euttChain with (c := (chain_gfp (eqit_mon RR true true))); eauto.
 Qed. 
 
 Lemma eq_subH_euttge {E R1 R2} (RR : R1 -> R2 -> Prop):
@@ -913,8 +906,8 @@ Proof. now apply eqit_mono. Qed.
 Proof. now apply eqit_mono. Qed.
 
 #[global] Instance eq_proper_euttChain {E R1 R2}
-  (RR : R1 -> R2 -> Prop) (c : euttChain):
-  Proper (eq_itree (E := E) eq ==> eq_itree eq ==> iff) (elem c _ _ RR).
+  (RR : R1 -> R2 -> Prop) (c : euttChain RR):
+  Proper (eq_itree (E := E) eq ==> eq_itree eq ==> iff) (elem c).
 Proof. 
   split; intro. 
   1: symmetry in H; symmetry in H0. 
@@ -963,8 +956,8 @@ Qed.
    but ̇c (Ret tt) (Tau (Ret tt)) = euttge eq (Ret tt) (Tau (Ret tt)) is FALSE
    because b2=false means the right side cannot skip taus. *)
 Lemma not_euttge_proper_euttgeChain :
-~ (forall E R1 R2 (RR : R1 -> R2 -> Prop) (c : euttgeChain),
-  Proper (euttge (E := E) eq ==> euttge eq ==> flip impl) (elem c _ _ RR)).
+~ (forall E R1 R2 (RR : R1 -> R2 -> Prop) (c : euttgeChain RR),
+  Proper (euttge (E := E) eq ==> euttge eq ==> flip impl) (elem c)).
 Proof.
   unfold Proper, respectful, flip, impl. 
   intro. 
@@ -980,8 +973,8 @@ assert (Hfalse : euttge (E := fun _ => False) (R1 := unit) (R2 := unit) eq
 Qed.  
 
 Lemma euttge_proper_flip_euttgeChain {E R1 R2} 
-  (RR : R1 -> R2 -> Prop) (c : euttgeChain) :
-  Proper (euttge (E := E) eq ==> flip (euttge eq) ==> flip impl) (elem c _ _ RR).
+  (RR : R1 -> R2 -> Prop) (c : euttgeChain RR) :
+  Proper (euttge (E := E) eq ==> flip (euttge eq) ==> flip impl) (elem c).
   (* FALSE: *)
   (*   
    τ 1  [≳⟨RR⟩]  τ 1
@@ -991,8 +984,8 @@ Lemma euttge_proper_flip_euttgeChain {E R1 R2}
 Abort. 
 
 #[global] Instance euttge_eq_proper_euttgeChain {E R1 R2}
-  (RR : R1 -> R2 -> Prop) (c : euttgeChain):
-  Proper (euttge (E := E) eq ==> eq_itree eq ==> flip impl) (elem c _ _ RR).
+  (RR : R1 -> R2 -> Prop) (c : euttgeChain RR):
+  Proper (euttge (E := E) eq ==> eq_itree eq ==> flip impl) (elem c).
 Proof with eauto with itree.
   unfold Proper, respectful, flip, impl.
   tower induction.
@@ -1049,8 +1042,8 @@ Proof with eauto with itree.
 Qed.
 
 #[global] Instance eq_proper_euttgeChain {E R1 R2}
-  (RR : R1 -> R2 -> Prop) (c : euttgeChain):
-  Proper (eq_itree (E := E) eq ==> eq_itree eq ==> iff) (elem c _ _ RR).
+  (RR : R1 -> R2 -> Prop) (c : euttgeChain RR):
+  Proper (eq_itree (E := E) eq ==> eq_itree eq ==> iff) (elem c).
 Proof.
   split; intro.
   - (* forward: t1 ≅ t2, s1 ≅ s2, ̇c t1 s1 → ̇c t2 s2:
@@ -1066,8 +1059,8 @@ Qed.
 
 
 #[global] Instance eq_proper_eq_itreeChain {E R1 R2}
-  (RR : R1 -> R2 -> Prop) (c : eq_itreeChain):
-  Proper (eq_itree (E := E) eq ==> eq_itree eq ==> iff) (elem c _ _ RR).
+  (RR : R1 -> R2 -> Prop) (c : eq_itreeChain RR):
+  Proper (eq_itree (E := E) eq ==> eq_itree eq ==> iff) (elem c).
 Proof. 
   split; revert_until c; tower induction; intros!;
   step in H0; step in H1; icbn in *.
@@ -1192,17 +1185,17 @@ Qed.
 
 
 #[global] Instance Transitive_elem {E R RR} (HT : Transitive RR)
-  {c: Chain (@eqit_mon E false false)}: Transitive (elem c R R RR).
+  {c: Chain (@eqit_mon E R R RR false false)}: Transitive (elem c).
 Proof.
-  assert (Hinf : inf_closed (X := forall R1 R2, (R1 -> R2 -> Prop) -> itree E R1 -> itree E R2 -> Prop)
-    (fun x => Transitive (x R R RR))).
+  assert (Hinf : inf_closed (X := itree E R -> itree E R -> Prop)
+    (fun x => Transitive x)).
   { intros T HTr x y z Hxy Hyz i Hi. apply (HTr _ Hi) with y; [exact (Hxy i Hi) | exact (Hyz i Hi)]. }
   revert c. apply (tower Hinf). intros c Htrans.
   intros!. icbn in *. eapply Transitive_eqitF; eauto.
 Qed.
 
 #[global] Instance Equivalence_elem {E R RR} (HT : Equivalence RR)
-  {c: Chain (@eqit_mon E false false)}: Equivalence (elem c R R RR).
+  {c: Chain (@eqit_mon E R R RR false false)}: Equivalence (elem c).
 Proof.
   constructor; typeclasses eauto.
 Qed.  
@@ -1421,8 +1414,8 @@ Proof.
   step. rewrite (observing_observe H). apply Reflexive_eqitF; eauto.
 Qed.
 
-#[global] Instance observing_sub_elem b1 b2 (c : Chain (eqit_mon b1 b2)) (l r : itree E R) :
-  subrelation (@observing E R R eq) (elem c R R eq).
+#[global] Instance observing_sub_elem b1 b2 (c : Chain (eqit_mon (@eq R) b1 b2)) (l r : itree E R) :
+  subrelation (@observing E R R eq) (elem c).
 Proof.
   intros!.
   inv H.
@@ -1771,17 +1764,17 @@ often. *)
 
 
 Lemma eqit_bind_chain
- b1 b2 (c : Chain (eqit_mon b1 b2)) {U1 U2}
+ b1 b2 (c : Chain (eqit_mon RR b1 b2)) {U1 U2}
  (t1 : itree E U1) (t2 : itree E U2) 
  (k1 : U1 -> itree E R1) (k2 : U2 -> itree E R2) (UU : U1 -> U2 -> Prop) : 
-elem c _ _ UU t1 t2 -> 
-(forall u1 u2, UU u1 u2 -> elem c _ _ RR (k1 u1) (k2 u2)) -> 
-elem c _ _ RR (ITree.bind t1 k1) (ITree.bind t2 k2).
+eqit UU b1 b2 t1 t2 ->
+(forall u1 u2, UU u1 u2 -> elem c (k1 u1) (k2 u2)) ->
+elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof. 
   revert_until U2. 
   tower induction.
  - intros. 
-  icbn in *. 
+  step in H0. icbn.
   genobs t1 ot1.  
   genobs t2 ot2.
   hinduction H0 before RR; intros; try discriminate. 
@@ -1819,13 +1812,12 @@ Proof.
 Qed. 
 
 Lemma eutt_bind_b {U1 U2 UU} t1 t2 k1 k2
-      (c : euttChain)
+      (c : euttChain RR)
       (EQT: @eutt E U1 U2 UU t1 t2)
       (EQK: forall u1 u2, UU u1 u2 -> eutt RR (k1 u1) (k2 u2)):
-  eqit_mon true true (elem c) _ _ RR (ITree.bind t1 k1) (ITree.bind t2 k2).
+  eqit_mon RR true true (elem c) (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-    eapply eqit_bind_chain; intros. 
-    all: now do 2 step; [apply EQT || apply EQK].
+    eapply eqit_bind_chain; [ exact EQT | intros; now do 2 step; apply EQK ].
 Qed. 
 
 
@@ -1908,15 +1900,15 @@ Qed.
 
 #[global] Instance eqitF_cong_eqit {E R1} : 
         Proper (@eq_itree E R1 _ eq ==> eq_itree eq ==> flip impl) 
-                (eqit_ false false (gfp (eqit_mon false false)) _ _ eq). 
+                (eqit_ eq false false (gfp (eqit_mon eq false false))).
 Proof. 
   intros!. 
   unstep. rewrite H. rewrite H0. now step. 
 Qed. 
 
 
-#[global] Instance trans_elem_eq_itree_mon {E R} (c : Chain (@eqit_mon E false false)) :
-  Transitive (elem c R R eq).
+#[global] Instance trans_elem_eq_itree_mon {E R} (c : Chain (@eqit_mon E R R eq false false)) :
+  Transitive (elem c).
 Proof.
   apply Transitive_elem. typeclasses eauto. 
 Qed.
@@ -1927,8 +1919,8 @@ in turn reqires transitivity of [elem c] and the fact that [observing eq] is a
 subrelation of [elem c]. Some work in the reasoning, but with short proofs- and
 worth it! 
 *)
-#[global] Instance elem_observing_proper {E R} (c : Chain (@eqit_mon E false false)) :
-  Proper (observing eq ==> observing eq ==> flip impl) (elem c R R eq). 
+#[global] Instance elem_observing_proper {E R} (c : Chain (@eqit_mon E R R eq false false)) :
+  Proper (observing eq ==> observing eq ==> flip impl) (elem c).
 Proof. 
   intros x y Hxy x' y' Hx'y' Helem.
   symmetry in Hx'y'.  
@@ -2332,27 +2324,27 @@ Section eqit_elem.
 
 Context {E : Type -> Type} {R1 R2} {RR : R1 -> R2 -> Prop} {b1 b2 : bool}.
 
-Lemma Equivalence_elem_ff R RS (c : Chain (@eqit_mon E false false)) :
-Equivalence RS -> Equivalence (elem c R R RS).
+Lemma Equivalence_elem_ff R RS (c : Chain (@eqit_mon E R R RS false false)) :
+Equivalence RS -> Equivalence (elem c).
 Proof.
   constructor; typeclasses eauto.
 Qed.
 
-Lemma Reflexive_elem_eutt R RS (c : Chain (@eqit_mon E true true)) :
-      Reflexive RS -> Reflexive (elem c R R RS).
+Lemma Reflexive_elem_eutt R RS (c : Chain (@eqit_mon E R R RS true true)) :
+      Reflexive RS -> Reflexive (elem c).
 Proof. typeclasses eauto. Qed.
 
-Lemma Symmetric_elem_eutt R RS (c : Chain (@eqit_mon E true true)) :
-      Symmetric RS -> Symmetric (elem c R R RS).
+Lemma Symmetric_elem_eutt R RS (c : Chain (@eqit_mon E R R RS true true)) :
+      Symmetric RS -> Symmetric (elem c).
 Proof. typeclasses eauto. Qed.
 
 (* A very important lemma *)
 Lemma Proper_elem_bind X1 X2 Y1 Y2 RX SS u v k g 
-  (c : Chain (eqit_mon b1 b2)) : 
-  eqit RX b1 b2 u v -> (forall x1 x2, RX x1 x2 -> elem c _ _ SS (k x1) (g x2)) -> 
-  elem c _ _ SS (@ITree.bind E X1 Y1 u k) (@ITree.bind E X2 Y2 v g).
+  (c : Chain (eqit_mon SS b1 b2)) :
+  eqit RX b1 b2 u v -> (forall x1 x2, RX x1 x2 -> elem c (k x1) (g x2)) ->
+  elem c (@ITree.bind E X1 Y1 u k) (@ITree.bind E X2 Y2 v g).
 Proof.
-  intros. eapply eqit_bind_chain; eauto. now do 2 step. 
+  intros. eapply eqit_bind_chain; eauto.
 Qed. 
 
 
@@ -2548,8 +2540,8 @@ End eutt_facts.
 (* Finally, recovering rewrites under eqitF. 
 Note: this is somewhat fragile, and can cause performance issues. *)
 #[global] Instance observing_eq_chain E R b1 b2 
-  (c : Chain (eqit_mon b1 b2)) : 
-  Proper ((@eq_itree E R R eq) ==> @eqitF E R R eq b1 b2 (elem c _ _ eq)) (observe). 
+  (c : Chain (eqit_mon (@eq R) b1 b2)) :
+  Proper ((@eq_itree E R R eq) ==> @eqitF E R R eq b1 b2 (elem c)) (observe).
 Proof. 
   intros!. 
   step. rewrite H. reflexivity. 

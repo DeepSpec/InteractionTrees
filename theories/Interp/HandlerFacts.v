@@ -186,7 +186,7 @@ Proof.
       rewrite interp_mrec_bind.
       subst h; bcbn.
       ebind. instantiate (1:=eq). 
-      { do 2 step. rewrite interp_mrec_as_interp, interp_interp.
+      { rewrite interp_mrec_as_interp, interp_interp.
         rewrite <- interp_id_h at 1.
         eapply eutt_interp; try reflexivity.
         intros ? ?.

@@ -187,8 +187,8 @@ Section MapFacts.
     - ebind. 
       unfold pure_state.
       destruct e.
-      + cbn. step. now eapply handle_map_eq. 
-      + cbn. evis. step; eret. 
+      + cbn. now eapply handle_map_eq.
+      + cbn. step. evis. step; eret.
       + intros. destruct u1. destruct u2. cbn.
         destruct H0 as [H1 H2]; cbn in H1, H2; subst.
         etau. 
@@ -210,7 +210,7 @@ Section MapFacts.
     - etau.
     - ebind.
       + unfold case_. unfold Case_sum1, case_sum1.
-        do 2 step. destruct e.
+        destruct e.
         * apply handle_map_eq. assumption.
         * unfold pure_state. step. evis. step. eret. 
       + intros. etau. 

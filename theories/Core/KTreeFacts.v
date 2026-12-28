@@ -88,7 +88,7 @@ Proof.
   specialize (eutt_body i1 i2 RI_i).
   do 2 rewrite unfold_iter.
   eapply eqit_bind_chain. 
-  do 2 step. apply eutt_body. 
+  apply eutt_body.
   intros ? ? []; econstructor; eauto. 
 Qed.
 
@@ -106,7 +106,6 @@ Proof.
   specialize (eutt_body i1 i2 RI_i).
   do 2 rewrite unfold_iter.
   ebind.
-  do 2 step; eauto. 
   intros ? ? []; econstructor; eauto. 
 Qed.
 
@@ -125,7 +124,6 @@ Proof.
   specialize (eutt_body i1 i2 RI_i).
   do 2 rewrite unfold_iter.
   ebind. 
-  do 2 step; eauto. 
   intros ? ? []; econstructor; eauto. now apply CIH, HSUB.
 Qed.
 
@@ -234,7 +232,7 @@ Lemma iter_dinatural_ktree {E A B C}
      | inr b => Ret b
      end).
 Proof.
-  revert A B C f g a0. 
+  revert A C f g a0.
   coinduction c CIH. intros. 
   rewrite unfold_iter_ktree.
   rewrite bind_bind.

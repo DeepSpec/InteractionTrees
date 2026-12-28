@@ -176,7 +176,7 @@ Proof.
   induction EQ; intros; bcbn; subst; try discriminate. 
   - eret. 
   - etau. 
-  - ebind; intros; subst. destruct u2; econstructor; eauto with itree.  
+  - eapply eqit_bind_chain with (UU := eq); [ reflexivity | ]; intros; subst. destruct u2; econstructor; eauto with itree.
   - rewrite tau_euttge, unfold_interp_fail; eauto.
   - rewrite tau_euttge, unfold_interp_fail; eauto.
 Qed.

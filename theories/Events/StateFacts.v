@@ -194,7 +194,7 @@ Proof.
   rewrite 2 unfold_iter.
   rewrite 2 interp_state_bind.
   ebind; intros; subst. 
-  - do 2 step. eapply Ht; auto.
+  - eapply Ht; auto.
   - inv H1. inv snd_rel.
     + rewrite 2 interp_state_tau. etau. 
     + rewrite 2 interp_state_ret. eret. 
@@ -283,7 +283,7 @@ Proof.
   setoid_rewrite bind_ret_l.
   rewrite interp_state_bind.
   ebind. 
-  - do 2 step. apply EQ_t.
+  - apply EQ_t.
   - intros [s' []] _ []; bcbn.
     + etau. 
     + eret. 
@@ -312,7 +312,7 @@ Proof.
   setoid_rewrite bind_ret_l.
   rewrite interp_state_bind.
   ebind. 
-  - do 2 step. apply Heq.
+  - apply Heq.
   - intros [s' []] _ []; bcbn.
     + etau. 
     + eret. 

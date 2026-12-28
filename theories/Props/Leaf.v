@@ -200,14 +200,14 @@ Qed.
   *)
 Lemma eqit_clo_bind_gen :
   forall {E} {R1 R2} (RR : R1 -> R2 -> Prop) {U1 U2} {UU : U1 -> U2 -> Prop}
-          b1 b2 (c : Chain (eqit_mon b1 b2))
+          b1 b2 (c : Chain (eqit_mon RR b1 b2))
            (t1 : itree E U1) (t2 : itree E U2)
           (k1 : U1 -> itree E R1) (k2 : U2 -> itree E R2),
-    elem c _ _ UU t1 t2 ->
+    eqit UU b1 b2 t1 t2 ->
     (forall (u1 : U1) (u2 : U2),
       u1 ∈ t1 -> u2 ∈ t2 -> UU u1 u2 ->
-      elem c _ _ RR (k1 u1) (k2 u2)) ->
-    elem c _ _ RR (ITree.bind t1 k1) (ITree.bind t2 k2).
+      elem c (k1 u1) (k2 u2)) ->
+    elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
   intros E R1 R2 RR U1 U2.
   intros UU b1 b2 c t1 t2 k1 k2.
@@ -215,6 +215,7 @@ Proof.
   tower induction.
   intros IH.
   intros UU t1 t2 k1 k2 EQT EQKL.
+  step in EQT.
   cbn [eqit_mon body] in *.
   unfold eqit_ in *.
   genobs t1 ot1.
@@ -421,7 +422,7 @@ Qed.
 Lemma Leaf_interp_subtree_inv {E F R} (h: E ~> itree F) (t u: itree E R):
   subtree u t -> has_post (interp h u) (fun x : R => x ∈ t).
 Proof.
-  revert t u. unfold has_post. coinduction c CIH; intros * Hsub.
+  revert u. unfold has_post. coinduction c CIH; intros * Hsub.
   rewrite (itree_eta u) in Hsub.
   rewrite unfold_interp.
   desobs u Hu; clear u Hu; cbn.
@@ -436,7 +437,7 @@ Lemma Leaf_interp_state_subtree_inv {E F S R} (h: E ~> Monads.stateT S (itree F)
   (t u: itree E R) (s: S):
   subtree u t -> has_post (interp_state h u s) (fun x => snd x ∈ t).
 Proof.
-  revert t u s. unfold has_post. coinduction c CIH; intros * Hsub.
+  revert u s. unfold has_post. coinduction c CIH; intros * Hsub.
   rewrite (itree_eta u) in Hsub.
   rewrite unfold_interp_state.
   desobs u Hu; clear u Hu; cbn.

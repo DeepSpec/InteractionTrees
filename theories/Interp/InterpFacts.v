@@ -148,7 +148,7 @@ Proof.
   rewrite !unfold_interp. step in H0. 
   induction H0; intros; subst; cbn; eauto 4 with itree; to_mon.   
   eapply eqit_bind_chain. 
-  - do 2 step. apply H. 
+  - apply H.
   - intros ??[=<-]. taus; eauto 4 with itree. 
   - taul. to_mon. rewrite unfold_interp. apply IHeqitF. 
   - taur. to_mon. rewrite unfold_interp. apply IHeqitF. 
@@ -167,7 +167,7 @@ Proof.
   rewrite !unfold_interp. step in H0. 
   induction H0; intros; subst; cbn; try discriminate; eauto 4 with itree; to_mon.
   eapply eqit_bind_chain. 
-  - do 2 step. apply H. 
+  - apply H.
   - intros ??[=<-]. taus; eauto 4 with itree. 
   - taul. to_mon. rewrite unfold_interp. apply IHeqitF. 
 Qed.
@@ -321,7 +321,7 @@ Proof.
   rewrite 2 unfold_iter.
   rewrite interp_bind.
   ebind. 
-  { do 2 step. apply EQ_t. }
+  { apply EQ_t. }
   intros [] _ []; cbn; to_mon. 
   - taus. apply CIH. 
   - reflexivity. 
@@ -346,7 +346,7 @@ Proof.
   rewrite 2 unfold_iter.
   rewrite interp_bind.
   ebind. 
-  do 2 step. apply Heq.
+  apply Heq.
   intros [] _ []; cbn.
   - taus. apply CIH. 
   - reflexivity. 

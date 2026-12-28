@@ -508,12 +508,12 @@ Lemma eqitF_observe_peel_cont_vis:
   forall (E : Type -> Type) (R S A : Type) (ev : E A) (ans : A)
          (k1 k2 : unit -> itree (EvAns E) R),
     (forall v : unit, eutt eq (k1 v) (k2 v)) ->
-    forall c : Chain (eqit_mon true true),
+    forall c : Chain (eqit_mon eq true true),
       (forall (b b' : itrace E R) (t : itree E S),
           (b ≈ b') ->
-          elem c _ _ eq (peel_cont_ (observe b) (observe t)) (peel_cont_ (observe b') (observe t))) ->
+          elem c (peel_cont_ (observe b) (observe t)) (peel_cont_ (observe b') (observe t))) ->
       forall (X : Type) (e : E X) (k : X -> itree E S),
-        eqit_mon true true (elem c) _ _ eq
+        eqit_mon eq true true (elem c)
               ((peel_cont_ (VisF (evans A ev ans) k1) (VisF e k)))
               ((peel_cont_ (VisF (evans A ev ans) k2) (VisF e k))).
 Proof.
