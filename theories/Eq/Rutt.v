@@ -41,56 +41,56 @@ Section RuttF.
   Context (RAns : forall (A B : Type), E1 A -> A -> E2 B -> B -> Prop ).
   Arguments REv {A} {B}.
   Arguments RAns {A} {B}.
+  Context (RR : R1 -> R2 -> Prop).
 
-  Inductive ruttF (RR: R1 -> R2 -> Prop) (sim : itree E1 R1 -> itree E2 R2 -> Prop) : itree' E1 R1 -> itree' E2 R2 -> Prop :=
+  Inductive ruttF (sim : itree E1 R1 -> itree E2 R2 -> Prop) : itree' E1 R1 -> itree' E2 R2 -> Prop :=
   | EqRet : forall (r1 : R1) (r2 : R2),
       RR r1 r2 ->
-      ruttF RR sim (RetF r1) (RetF r2)
+      ruttF sim (RetF r1) (RetF r2)
   | EqTau : forall (m1 : itree E1 R1) (m2 : itree E2 R2),
       sim m1 m2 ->
-      ruttF RR sim (TauF m1) (TauF m2)
+      ruttF sim (TauF m1) (TauF m2)
   | EqVis : forall (A B : Type) (e1 : E1 A) (e2 : E2 B ) (k1 : A -> itree E1 R1) (k2 : B -> itree E2 R2),
       REv e1 e2 ->
       (forall (a : A) (b : B), RAns e1 a e2 b -> sim (k1 a) (k2 b)) ->
-      ruttF RR sim (VisF e1 k1) (VisF e2 k2)
+      ruttF sim (VisF e1 k1) (VisF e2 k2)
   | EqTauL : forall (t1 : itree E1 R1) (ot2 : itree' E2 R2),
-      ruttF RR sim (observe t1) ot2 ->
-      ruttF RR sim (TauF t1) ot2
+      ruttF sim (observe t1) ot2 ->
+      ruttF sim (TauF t1) ot2
   | EqTauR : forall (ot1 : itree' E1 R1) (t2 : itree E2 R2),
-      ruttF RR sim ot1 (observe t2) ->
-      ruttF RR sim ot1 (TauF t2).
+      ruttF sim ot1 (observe t2) ->
+      ruttF sim ot1 (TauF t2).
   Hint Constructors ruttF : itree.
 
-  Definition rutt_ (sim : (R1 -> R2 -> Prop) -> itree E1 R1 -> itree E2 R2 -> Prop) :
-    (R1 -> R2 -> Prop) -> itree E1 R1 -> itree E2 R2 -> Prop :=
-    fun RR t1 t2 =>
-      ruttF RR (sim RR) (observe t1) (observe t2).
+  Definition rutt_ (sim : itree E1 R1 -> itree E2 R2 -> Prop) :
+    itree E1 R1 -> itree E2 R2 -> Prop :=
+    fun t1 t2 => ruttF sim (observe t1) (observe t2).
 
   Lemma rutt_mono : Proper (leq ==> leq) rutt_.
   Proof. monauto. Qed.
 
-  Definition rutt_mon : mon ((R1 -> R2 -> Prop) -> itree E1 R1 -> itree E2 R2 -> Prop) :=
+  Definition rutt_mon : mon (itree E1 R1 -> itree E2 R2 -> Prop) :=
     {| body := rutt_ ; Hbody := rutt_mono |}. 
 
-  Definition rutt : (R1 -> R2 -> Prop) -> itree E1 R1 -> itree E2 R2 -> Prop := gfp rutt_mon.
+  Definition rutt : itree E1 R1 -> itree E2 R2 -> Prop := gfp rutt_mon.
   Hint Unfold rutt : itree.
 
-  Lemma ruttF_inv_VisF_r {sim} RR t1 U2 (e2: E2 U2) (k2: U2 -> _):
-    ruttF RR sim t1 (VisF e2 k2) ->
+  Lemma ruttF_inv_VisF_r {sim} t1 U2 (e2: E2 U2) (k2: U2 -> _):
+    ruttF sim t1 (VisF e2 k2) ->
     (exists U1 (e1: E1 U1) k1, t1 = VisF e1 k1 /\
       forall v1 v2, RAns e1 v1 e2 v2 -> sim (k1 v1) (k2 v2))
     \/
     (exists t1', t1 = TauF t1' /\
-      ruttF RR sim (observe t1') (VisF e2 k2)).
+      ruttF sim (observe t1') (VisF e2 k2)).
   Proof.
     refine (fun H =>
-      match H in ruttF _ _ _ t2 return
+      match H in ruttF _ _ t2 return
         match t2 return Prop with
         | VisF e2 k2 => _
         | _ => True
         end
       with
-      | EqVis _ _ _ _ _ _ _ _ _ _ => _
+      | EqVis _ _ _ _ _ _ _ _ _ => _
       | _ => _
       end); try exact I.
     - left; eauto.
@@ -98,8 +98,8 @@ Section RuttF.
   Qed.
 
   Lemma ruttF_inv_VisF {sim}
-      RR U1 U2 (e1 : E1 U1) (e2 : E2 U2) (k1 : U1 -> _) (k2 : U2 -> _)
-    : ruttF RR sim (VisF e1 k1) (VisF e2 k2) ->
+      U1 U2 (e1 : E1 U1) (e2 : E2 U2) (k1 : U1 -> _) (k2 : U2 -> _)
+    : ruttF sim (VisF e1 k1) (VisF e2 k2) ->
       forall v1 v2, RAns e1 v1 e2 v2 -> sim (k1 v1) (k2 v2).
   Proof.
     intros H. dependent destruction H. assumption.
@@ -124,8 +124,8 @@ Tactic Notation "rstep" "in" ident(h) := runfold_in h; step in h; rcbn in h.
 
 #[local] Ltac refold :=
   repeat match goal with
-  | |- context[gfp (@rutt_mon ?E1 ?E2 ?R1 ?R2 ?RE ?RA)] =>
-      fold (@rutt E1 E2 R1 R2 RE RA)
+  | |- context[gfp (@rutt_mon ?E1 ?E2 ?R1 ?R2 ?RE ?RA ?RR)] =>
+      fold (@rutt E1 E2 R1 R2 RE RA RR)
   end.
 
 Ltac fold_rutt :=
@@ -142,13 +142,13 @@ Tactic Notation "runstep" := fold_rutt; unstep.
 Tactic Notation "runstep" "in" ident(h) := fold_rutt_in h; unstep in h.
 
 Lemma rutt_to_mon_obs {E1 E2 R1 R2} REv RAns f (RR : R1 -> R2 -> Prop) t1 t2 :
-  @ruttF E1 E2 R1 R2 REv RAns RR (f RR) (observe t1) (observe t2)
-  = @rutt_mon E1 E2 R1 R2 REv RAns f RR t1 t2.
+  @ruttF E1 E2 R1 R2 REv RAns RR f (observe t1) (observe t2)
+  = @rutt_mon E1 E2 R1 R2 REv RAns RR f t1 t2.
 Proof. reflexivity. Qed.
 
 Lemma rutt_to_mon_go {E1 E2 R1 R2} REv RAns f (RR : R1 -> R2 -> Prop) x y :
-  @ruttF E1 E2 R1 R2 REv RAns RR (f RR) x y
-  = @rutt_mon E1 E2 R1 R2 REv RAns f RR (go x) (go y).
+  @ruttF E1 E2 R1 R2 REv RAns RR f x y
+  = @rutt_mon E1 E2 R1 R2 REv RAns RR f (go x) (go y).
 Proof. reflexivity. Qed.
 
 #[global] Hint Rewrite @rutt_to_mon_obs : to_mon_obs.
