@@ -372,42 +372,6 @@ Ltac clear_old_chain := match goal with | c : ?T |- forall _ : ?T, _
 Ltac tower_induction := apply tower; [inf_closed_auto|clear_old_chain].
 Tactic Notation "tower" "induction" := tower_induction. 
 
-(* TODO: Remove *)
-Module step_notation_tests. 
-  #[local] Parameter E : Type -> Type.
-  #[local] Parameter R1 R2 : Type.
-  #[local] Parameter RR : R1 -> R2 -> Prop.
-  #[local] Parameter t u : itree E R1.
-  #[local] Parameter v w : itree E R2.
-  #[local] Parameter eqc : (Chain (@eqit_mon E R2 R2 eq false false)).
-  #[local] Parameter (EQ1 : t ≅ u).
-  #[local] Parameter (EQUIV1 : t ≈ u).
-  #[local] Parameter (EQ2 : v ≅ w).
-  #[local] Parameter (EQUIV2 : v ≈ w).
-  #[local] Parameter (GT : v ≳ w).
-  #[local] Parameter (GT2 : w ≳ v).
-
-Goal eutt RR u v.
-Proof.
-    (* already in the gfp <-> b gfp loop *)
-    step. unstep.
-    step.
-    Fail step. 
-    unstep. 
-    Fail unstep.  
-    assert (eqitF eq false false (elem eqc) (observe v) (observe w)).
-    step.
-    (* now in the loop *)
-    step. unstep. Fail unstep. step. Fail step. now (unstep; apply EQ2). 
-    assert ((elem eqc) v w).
-    step. step. 
-    (* now in the loop *)
-    step. unstep. Fail unstep. step. Fail step. now (unstep; apply EQ2). 
-    to_mon in H.   
-Abort. 
-
-End step_notation_tests. 
-
 Lemma eqitF_inv_VisF_r {E R1 R2} (RR : R1 -> R2 -> Prop) {b1 b2 sim}
   t1 X2 (e2 : E X2) (k2 : X2 -> _) :
   eqitF RR b1 b2 sim t1 (VisF e2 k2) ->
