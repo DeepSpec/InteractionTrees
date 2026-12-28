@@ -1,5 +1,5 @@
 (* begin hide *)
-From Coq Require Import
+From Stdlib Require Import
      Ensembles
      Setoid
      Morphisms.
@@ -15,8 +15,8 @@ From ITree Require Import
 
 Import ITree.Basics.Basics.Monads.
 Import CatNotations.
-Local Open Scope cat_scope.
-Local Open Scope cat.
+#[local] Open Scope cat_scope.
+#[local] Open Scope cat.
 
 Section prop.
   Global Instance Monad_Prop : Monad Ensemble :=

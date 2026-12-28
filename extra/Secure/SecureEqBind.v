@@ -1,146 +1,148 @@
+From Stdlib Require Import Morphisms.
+From Coinduction Require Import all. 
+
 From ITree Require Import
      Axioms
+     Basics.Pointwise
      ITree
      ITreeFacts.
 
 From ITree.Extra Require Import
+    
      Secure.SecureEqHalt
-     Secure.SecureEqWcompat
+     Secure.SecureEqProper
+     Secure.SecureEqEuttHalt
 .
-
-From Paco Require Import paco.
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
+#[local] Open Scope monad_scope.
 
-Lemma eqit_bind_shalt_aux1:
-  forall (E : Type -> Type) (S2 S1 R1 R2 : Type) (RR : R1 -> R2 -> Prop)
-    (RS : S1 -> S2 -> Prop) (b1 b2 : bool) (Label : Preorder)
-    (priv : forall A : Type, E A -> L) (l : L) (k1 : R1 -> itree E S1)
-    (k2 : R2 -> itree E S2) (A : Type) (e : E A) (k0 : A -> itree E R1)
-    (t2 : itree E R2),
-    ~ leq (priv A e) l ->
-    empty A ->
-    paco2 (secure_eqit_ Label priv RR b1 b2 l id) bot2 (Vis e k0) t2 ->
-    forall (t1 : itree E R1),
-      VisF e k0 = observe t1 ->
-      paco2 (secure_eqit_ Label priv RS b1 b2 l id) bot2 (ITree.bind t1 k1) (ITree.bind t2 k2).
+Section SecureBind.
+
+Context (b1 b2 : bool) {E : Type -> Type}.
+Context (Label : Preorder) (priv : forall A, E A -> L) (l : L).
+
+(** All instances of [secure_eqit_mon b1 b2 Label priv _ l] in parallel. *)
+Definition secure_eqitR_mon :
+  mon (forall R1 R2, (R1 -> R2 -> Prop) -> itree E R1 -> itree E R2 -> Prop) :=
+  pointwise3 (fun R1 R2 RR => secure_eqit_mon b1 b2 Label priv RR l).
+
+#[global] Instance eq_itree_proper_secureR (c : Chain secure_eqitR_mon)
+  {R1 R2} (RR : R1 -> R2 -> Prop) :
+  Proper (eq_itree eq ==> eq_itree eq ==> iff) (elem c _ _ RR).
 Proof.
-  intros E S2 S1 R1 R2 RR RS b1 b2 Label priv l k1 k2 A e k0 t2 SECCHECK SIZECHECK H0 t1 Heqot1.
-  pstep. red. unfold ITree.bind at 1, observe at 1. cbn. rewrite <- Heqot1.
-  cbn. rewrite itree_eta' at 1. pstep_reverse.
-  generalize dependent t2. pcofix CIH. intros t2 Ht2.
-  pstep. red.
-  punfold Ht2. red in Ht2.
-  unfold ITree.bind at 1. unfold observe at 2. cbn in *.
-  inv Ht2; ddestruction; subst; try contra_size; try contradiction; try rewrite <- H; cbn;
-  try unpriv_halt; right; eapply CIH;  pclearbot; eauto;
-  try (pfold; rewrite H in H1; apply H1).
-  contra_size.
+  destruct (pointwise3_proj (fun R1 R2 RR => secure_eqit_mon b1 b2 Label priv RR l)
+    c R1 R2 RR) as [c' H].
+  intros t1 t1' H1 t2 t2' H2.
+  etransitivity; [symmetry; apply (H t1 t2) |].
+  etransitivity; [| apply (H t1' t2')].
+  now apply eq_itree_proper_secureChain.
 Qed.
 
-Lemma eqit_bind_shalt_aux2:
-  forall (E : Type -> Type) (S2 S1 R1 R2 : Type) (RR : R1 -> R2 -> Prop)
-    (RS : S1 -> S2 -> Prop) (b1 b2 : bool) (Label : Preorder)
-    (priv : forall A : Type, E A -> L) (l : L) (k1 : R1 -> itree E S1)
-    (k2 : R2 -> itree E S2) (A : Type) (e : E A) (k0 : A -> itree E R2)
-    (t1 : itree E R1) (t2 : itree E R2),
-    ~ leq (priv A e) l ->
-    empty A ->
-    paco2 (secure_eqit_ Label priv RR b1 b2 l id) bot2 t1 (Vis e k0) ->
-    VisF e k0 = observe t2 ->
-    paco2 (secure_eqit_ Label priv RS b1 b2 l id) bot2 (ITree.bind t1 k1) (ITree.bind t2 k2).
+(** The most general bind lemma: both the first computations and the
+  continuations need only be related by the chain. *)
+Lemma secure_eqit_bind_elem (c : Chain secure_eqitR_mon) :
+  forall {R1 R2 S1 S2} (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
+    (t1 : itree E R1) (t2 : itree E R2) k1 k2,
+  elem c _ _ RR t1 t2 ->
+  (forall r1 r2, RR r1 r2 -> elem c _ _ RS (k1 r1) (k2 r2)) ->
+  elem c _ _ RS (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  intros E S2 S1 R1 R2 RR RS b1 b2 Label priv l k1 k2 A e k0 t1 t2 SECCHECK SIZECHECK H0 Heqot1.
-  pstep. red. unfold ITree.bind at 2, observe at 2. cbn. rewrite <- Heqot1.
-  cbn. rewrite itree_eta'. pstep_reverse.
-  generalize dependent t1. pcofix CIH. intros t1 Ht1.
-  pstep. red.
-  punfold Ht1. red in Ht1.
-  unfold ITree.bind at 1, observe at 1. cbn in *.
-  inv Ht1; ddestruction; subst; try contra_size; try contradiction; cbn;
-  try unpriv_halt; try contra_size; try (right; eapply CIH; pclearbot; eauto).
-  pfold. rewrite H0 in H1. auto. apply H1.
+  pattern (elem c). revert c. apply tower.
+  - intros T HT R1 R2 S1 S2 RR RS t1 t2 k1 k2 Ht Hk x Hx.
+    eapply (HT x Hx); [exact (Ht x Hx) | intros; now apply Hk].
+  - intros c IH R1 R2 S1 S2 RR RS t1 t2 k1 k2 Ht Hk.
+    assert (Hk' : forall r1 r2, RR r1 r2 -> elem c _ _ RS (k1 r1) (k2 r2)).
+    { intros. apply (b_chain c). now apply Hk. }
+    change (secure_eqitF b1 b2 Label priv RR l (elem c _ _ RR) (observe t1) (observe t2)) in Ht.
+    change (secure_eqitF b1 b2 Label priv RS l (elem c _ _ RS)
+      (observe (ITree.bind t1 k1)) (observe (ITree.bind t2 k2))).
+    rewrite !observe_bind.
+    induction Ht; cbn; try rewrite <- observe_bind.
+    + now apply Hk.
+    + constructor. eapply IH; eauto.
+    + constructor; [assumption |]. rewrite observe_bind. exact IHHt.
+    + constructor; [assumption |]. rewrite observe_bind. exact IHHt.
+    + constructor; [assumption |]. intros. eapply IH; eauto.
+    + apply EqVisUnPrivTauLCo; [assumption .. |]. intros. eapply IH; eauto.
+    + apply EqVisUnPrivTauRCo; [assumption .. |]. intros. eapply IH; eauto.
+    + apply EqVisUnPrivVisCo; [assumption .. |]. intros. eapply IH; eauto.
+    + apply EqVisUnPrivLInd; [assumption .. |]. intros. rewrite !observe_bind. apply H0.
+    + apply EqVisUnPrivRInd; [assumption .. |]. intros. rewrite !observe_bind. apply H0.
+    (* Halting events *)
+    + apply EqVisUnprivHaltLTauR; [assumption .. |].
+      rewrite <- bind_vis. eapply IH; eauto.
+    + apply EqVisUnprivHaltRTauL; [assumption .. |].
+      rewrite <- bind_vis. eapply IH; eauto.
+    + apply EqVisUnprivHaltLVisR; [assumption .. |]. intros.
+      rewrite <- bind_vis. eapply IH; eauto.
+    + apply EqVisUnprivHaltRVisL; [assumption .. |]. intros.
+      rewrite <- bind_vis. eapply IH; eauto.
 Qed.
 
-Lemma secure_eqit_bind' : forall E R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
-                           b1 b2 Label priv l r
+End SecureBind.
+
+(** Specialization of [secure_eqit_bind_elem] to coinduction on a single [RS]. *)
+Lemma secure_eqit_bind_elem_k :
+  forall b1 b2 {E R1 R2 S1 S2} (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
+    (Lab : Preorder) (pr : forall A, E A -> L) (lev : L)
+    (c : Chain (secure_eqit_mon b1 b2 Lab pr RS lev))
+    (t1 : itree E R1) (t2 : itree E R2)
+    (k1 : R1 -> itree E S1) (k2 : R2 -> itree E S2),
+    eqit_secure b1 b2 Lab pr RR lev t1 t2 ->
+    (forall r1 r2, RR r1 r2 -> elem c (k1 r1) (k2 r2)) ->
+    elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
+Proof.
+  intros * Ht Hk.
+  pose (b := fun R1 R2 (RR : R1 -> R2 -> Prop) => secure_eqit_mon b1 b2 Lab pr RR lev).
+  destruct (pointwise3_lift b S1 S2 RS c) as [c' H].
+  apply H. apply (secure_eqit_bind_elem _ _ _ _ _ c' RR).
+  - apply (gfp_chain c'). now apply (pointwise3_gfp b R1 R2 RR t1 t2).
+  - intros. apply H. auto.
+Qed.
+
+(** When the first computations are related at the same [RR] as the whole
+  computations, they need only be related by the chain, so this
+  applies to a coinduction hypothesis. *)
+Lemma secure_eqit_bind_elem_same :
+  forall b1 b2 {E R1 R2} (RR : R1 -> R2 -> Prop)
+    (Lab : Preorder) (pr : forall A, E A -> L) (lev : L)
+    (c : Chain (secure_eqit_mon b1 b2 Lab pr RR lev))
+    (t1 : itree E R1) (t2 : itree E R2) k1 k2,
+    elem c t1 t2 ->
+    (forall r1 r2, RR r1 r2 -> elem c (k1 r1) (k2 r2)) ->
+    elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
+Proof.
+  intros * Ht Hk.
+  pose (b := fun R1 R2 (RR : R1 -> R2 -> Prop) => secure_eqit_mon b1 b2 Lab pr RR lev).
+  destruct (pointwise3_lift b R1 R2 RR c) as [c' H].
+  apply H. apply (secure_eqit_bind_elem _ _ _ _ _ c' RR).
+  - now apply H.
+  - intros. apply H. auto.
+Qed.
+
+Lemma secure_eqit_bind : forall b1 b2 E R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
+                           Label priv l
     (t1 : itree E R1) (t2 : itree E R2) (k1 : R1 -> itree E S1) (k2 : R2 -> itree E S2),
-    (forall r1 r2, RR r1 r2 -> paco2 (secure_eqit_ Label priv RS b1 b2 l id) r (k1 r1) (k2 r2) ) ->
-    eqit_secure Label priv RR b1 b2 l t1 t2 ->
-    paco2 (secure_eqit_ Label priv RS b1 b2 l id) r (ITree.bind t1 k1) (ITree.bind t2 k2).
+    (forall r1 r2, RR r1 r2 -> eqit_secure b1 b2 Label priv RS l (k1 r1) (k2 r2) ) ->
+    eqit_secure b1 b2 Label priv RR l t1 t2 ->
+    eqit_secure b1 b2 Label priv RS l (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  intros. revert H0. revert t1 t2. pcofix CIH. intros t1 t2 Ht12.
-  punfold Ht12. red in Ht12.
-  genobs t1 ot1. genobs t2 ot2.
-  hinduction Ht12 before r; intros; eauto.
-  - pstep. red. unfold ITree.bind, observe. unfold observe. cbn.
-    rewrite <- Heqot1. rewrite <- Heqot2. pstep_reverse.
-    eapply paco2_mon; eauto.
-  - pstep. red. unfold ITree.bind, observe. unfold observe. cbn.
-    rewrite <- Heqot1. rewrite <- Heqot2. cbn. constructor. right. eapply CIH. pclearbot.
-    auto.
-  - pstep. red. unfold ITree.bind at 1, observe at 1. cbn.
-    rewrite <- Heqot1. cbn. constructor; auto. pstep_reverse.
-  - pstep. red. unfold ITree.bind at 2, observe at 2. cbn.
-    rewrite <- Heqot2. cbn. constructor; auto. pstep_reverse.
-  - pstep. red. unfold ITree.bind, observe. unfold observe. cbn.
-    rewrite <- Heqot1. rewrite <- Heqot2. cbn. pclearbot.
-    constructor; auto. right. eapply CIH; eauto. apply H.
-  - pstep. red. unfold ITree.bind, observe. unfold observe. cbn.
-    rewrite <- Heqot1. rewrite <- Heqot2. cbn. unpriv_co.
-    right. pclearbot. eapply CIH; apply H.
-  - pstep. red. unfold ITree.bind, observe. unfold observe. cbn.
-    rewrite <- Heqot1. rewrite <- Heqot2. cbn. unpriv_co.
-    right. pclearbot. eapply CIH; apply H.
-  - pstep. red. unfold ITree.bind, observe. unfold observe. cbn.
-    rewrite <- Heqot1. rewrite <- Heqot2. cbn. unpriv_co.
-    right. pclearbot. eapply CIH; apply H.
-  - pstep. red. unfold ITree.bind at 1, observe at 1. cbn.
-    rewrite <- Heqot1. cbn. unpriv_ind. pstep_reverse; try eapply H0; eauto.
-  - pstep. red. unfold ITree.bind at 2, observe at 2. cbn.
-    rewrite <- Heqot2. cbn. unpriv_ind. pstep_reverse; try eapply H0; eauto.
-  - pclearbot.
-    eapply paco2_mon with (r := bot2); intros; try contradiction.
-    eapply eqit_bind_shalt_aux1; eauto. pfold. red. rewrite <- Heqot2.
-    cbn. unpriv_halt. left. eauto.
-  - pclearbot.
-    eapply paco2_mon with (r := bot2); intros; try contradiction.
-    eapply eqit_bind_shalt_aux2; eauto. pfold. red. cbn. rewrite <- Heqot1.
-    unpriv_halt. left. eauto.
-  - pclearbot.
-    eapply paco2_mon with (r := bot2); intros; try contradiction.
-    eapply eqit_bind_shalt_aux1 with (A := A); eauto.
-    pfold. red. rewrite <- Heqot2. cbn. unpriv_halt.
-  - pclearbot.
-    eapply paco2_mon with (r := bot2); intros; try contradiction.
-    eapply eqit_bind_shalt_aux2; eauto. pfold. red. cbn. rewrite <- Heqot1.
-    unpriv_halt.
-Qed.
-
-Lemma secure_eqit_bind : forall E R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop)
-                           b1 b2 Label priv l
-    (t1 : itree E R1) (t2 : itree E R2) (k1 : R1 -> itree E S1) (k2 : R2 -> itree E S2),
-    (forall r1 r2, RR r1 r2 -> eqit_secure Label priv RS b1 b2 l (k1 r1) (k2 r2) ) ->
-    eqit_secure Label priv RR b1 b2 l t1 t2 ->
-    eqit_secure Label priv RS b1 b2 l (ITree.bind t1 k1) (ITree.bind t2 k2).
-Proof.
-  intros.
-  eapply secure_eqit_bind'; eauto.
-Qed.
+  intros. eapply secure_eqit_bind_elem_k; eauto.
+Qed. 
 
 Lemma iter_bind_shalt_aux1:
-  forall (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
-    (RB : B1 -> B2 -> Prop) (b1 b2 : bool) (Label : Preorder)
+  forall (b1 b2 : bool) (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
+    (RB : B1 -> B2 -> Prop) (Label : Preorder)
     (priv : forall A : Type, E A -> L) (l : L) (body1 : A1 -> itree E (A1 + B1))
-    (body2 : A2 -> itree E (A2 + B2)) (r : itree E B1 -> itree E B2 -> Prop)
+    (body2 : A2 -> itree E (A2 + B2))
     (A : Type) (e : E A) (k1 : A -> itree E (A1 + B1)) (t0 : itree E (A2 + B2)),
     ~ leq (priv A e) l ->
     empty A ->
-    paco2 (secure_eqit_ Label priv (HeterogeneousRelations.sum_rel RA RB) b1 b2 l id) bot2
+    eqit_secure b1 b2 Label priv (HeterogeneousRelations.sum_rel RA RB) l
           (Vis e k1) t0 ->
-    paco2 (secure_eqit_ Label priv RB b1 b2 l id) r
+    eqit_secure b1 b2 Label priv RB l
           (Vis e
                (fun x : A =>
                   ITree.bind (k1 x)
@@ -156,26 +158,29 @@ Lemma iter_bind_shalt_aux1:
                          | inr r0 => Ret r0
                          end)).
 Proof.
-  intros E B2 B1 A1 A2 RA RB b1 b2 Label priv l body1 body2 r A e k1 t0 SECCHECK SIZECHECK H.
-  generalize dependent t0. pcofix CIH. intros t0 Ht0.
-  pstep. red. cbn. unfold observe. cbn. punfold Ht0.
-  red in Ht0. cbn in *. inv Ht0; inv_vis_secure; cbn; pclearbot; unpriv_halt; try contra_size;
-    right; eauto.
-  eapply CIH; eauto.
-  rewrite H in H1. pfold. red. auto.
+  intros b1 b2 E B2 B1 A1 A2 RA RB Label priv l body1 body2 A e k1 t0 SECCHECK SIZECHECK H.
+  generalize dependent t0. coinduction c CIH. intros t0 Ht0.
+  icbn. step in Ht0. rewrite observe_bind.   
+   cbn in *. inv Ht0; inv_vis_secure; cbn;  unpriv_halt; try contra_size;
+    eauto.
+  all: 
+  eapply CIH; eauto. 
+  - now step.
+  - simpobs. now step. 
+  - apply H0. 
 Qed.
 
 Lemma iter_bind_shalt_aux2:
-  forall (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
-    (RB : B1 -> B2 -> Prop) (b1 b2 : bool) (Label : Preorder)
+  forall (b1 b2 : bool) (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
+    (RB : B1 -> B2 -> Prop) (Label : Preorder)
     (priv : forall A : Type, E A -> L) (l : L) (body1 : A1 -> itree E (A1 + B1))
-    (body2 : A2 -> itree E (A2 + B2)) (r : itree E B1 -> itree E B2 -> Prop)
+    (body2 : A2 -> itree E (A2 + B2))
     (A : Type) (e : E A) (t0 : itree E (A1 + B1)) (k2 : A -> itree E (A2 + B2)),
     ~ leq (priv A e) l ->
     empty A ->
-    paco2 (secure_eqit_ Label priv (HeterogeneousRelations.sum_rel RA RB) b1 b2 l id) bot2 t0
+    eqit_secure b1 b2 Label priv (HeterogeneousRelations.sum_rel RA RB) l t0
           (Vis e k2) ->
-    paco2 (secure_eqit_ Label priv RB b1 b2 l id) r
+    eqit_secure b1 b2 Label priv RB l
           (ITree.bind t0
                       (fun lr : A1 + B1 =>
                          match lr with
@@ -191,24 +196,30 @@ Lemma iter_bind_shalt_aux2:
                                 | inr r0 => Ret r0
                                 end))).
 Proof.
-  intros E B2 B1 A1 A2 RA RB b1 b2 Label priv l body1 body2 r A e t0 k2 SECCHECK SIZECHECK H.
-  generalize dependent t0. pcofix CIH. intros t0 Ht0.
-  pstep. red. cbn. unfold observe. cbn. punfold Ht0.
-  red in Ht0. cbn in *. inv Ht0; inv_vis_secure; cbn; pclearbot; unpriv_halt; try contra_size;
-  try (right; eauto).
+  intros b1 b2 E B2 B1 A1 A2 RA RB Label priv l body1 body2 A e t0 k2 SECCHECK SIZECHECK H.
+  generalize dependent t0. coinduction c CIH. intros t0 Ht0.
+  icbn. step in Ht0.
+  rewrite observe_bind.   
+   cbn in *. inv Ht0; inv_vis_secure; cbn;  unpriv_halt; try contra_size;
+    eauto.
+  all: 
   eapply CIH; eauto.
-  rewrite H0 in H1. pfold. red. auto.
+  - now step.
+  - simpobs. now step. 
+  - apply H1.
 Qed.
 
 Lemma iter_bind_aux:
-  forall (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
-    (RB : B1 -> B2 -> Prop) (b1 b2 : bool) (Label : Preorder)
+  forall (b1 b2 : bool) (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
+    (RB : B1 -> B2 -> Prop) (Label : Preorder)
     (priv : forall A : Type, E A -> L) (l : L) (body1 : A1 -> itree E (A1 + B1))
-    (body2 : A2 -> itree E (A2 + B2)) (r : itree E B1 -> itree E B2 -> Prop)
+    (body2 : A2 -> itree E (A2 + B2))
+    (c : Chain (secure_eqit_mon b1 b2 Label priv RB l))
     (t1 : itree E (A1 + B1)) (t2 : itree E (A2 + B2)),
-    paco2 (secure_eqit_ Label priv (HeterogeneousRelations.sum_rel RA RB) b1 b2 l id) bot2 t1 t2 ->
-    (forall (a1 : A1) (a2 : A2), RA a1 a2 -> r (ITree.iter body1 a1) (ITree.iter body2 a2)) ->
-    paco2 (secure_eqit_ Label priv RB b1 b2 l id) r
+    eqit_secure b1 b2 Label priv (HeterogeneousRelations.sum_rel RA RB) l t1 t2 ->
+    (forall (a1 : A1) (a2 : A2)
+    , RA a1 a2 -> elem c (ITree.iter body1 a1) (ITree.iter body2 a2)) ->
+    elem c
           (ITree.bind t1
                       (fun lr : A1 + B1 =>
                          match lr with
@@ -222,62 +233,76 @@ Lemma iter_bind_aux:
                          | inr r0 => Ret r0
                          end)).
 Proof.
-  intros E B2 B1 A1 A2 RA RB b1 b2 Label priv l body1 body2 r t1 t2 H CIH0.
-  generalize dependent t2. revert t1. pcofix CIH1.
-  intros t1 t2 Ht12. punfold Ht12. pstep. red.
-  unfold observe. cbn.
-  hinduction Ht12 before r; intros; cbn; eauto; pclearbot;
+  intros b1 b2 E B2 B1 A1 A2 RA RB Label priv l body1 body2 c.
+  tower induction. intros CIH t1 t2 Ht12 Hbody. step in Ht12. 
+  icbn. 
+  unfold observe. cbn. 
+  hinduction Ht12 before E; intros; simpobs; cbn; eauto; 
   try (unpriv_co; fail);
-  try (constructor; auto; pclearbot; right; eapply CIH1; eauto with itree; fail).
+  try (constructor; auto;  right; eapply CIH1; eauto with itree; fail).
   - inv H; cbn; eauto with itree.
+    constructor. now step; apply Hbody. 
+  - constructor; auto. eapply CIH; eauto with itree.
+    intros. now step; apply Hbody. 
+  - constructor; auto. unfold observe at 1. cbn. eapply IHHt12; eauto with itree. 
+  - constructor; auto. unfold observe at 1. cbn. eapply IHHt12; eauto with itree. 
+  - constructor; auto. intro. 
+    eapply CIH; intros. apply H.
+    now step; apply Hbody.
+
+  - unpriv_co. eapply CIH; intros. apply H.
+      now step; apply Hbody.
+  - unpriv_co. eapply CIH; intros. apply H.
+      now step; apply Hbody.
+  - unpriv_co. eapply CIH; intros. apply H. 
+      now step; apply Hbody.
   - unpriv_ind. unfold observe at 1. cbn. eapply H0; eauto with itree.
-  - unpriv_ind. unfold observe at 3. cbn. eapply H0; eauto with itree.
-  - unpriv_halt. left. eapply iter_bind_shalt_aux1; eauto with itree.
-  - unpriv_halt. left. eapply iter_bind_shalt_aux2; eauto with itree.
-  - unpriv_halt. specialize (H b). left. eapply iter_bind_shalt_aux1; eauto with itree.
-  - unpriv_halt. specialize (H a). left. eapply iter_bind_shalt_aux2; eauto with itree.
-Qed.
+  - unpriv_ind. unfold observe at 3. cbn. apply H0; eauto with itree.
+  - unpriv_halt. do 2 step. eapply iter_bind_shalt_aux1; eauto with itree.
+  - unpriv_halt. do 2 step. eapply iter_bind_shalt_aux2; eauto with itree.
+  - unpriv_halt. specialize (H b). do 2 step. eapply iter_bind_shalt_aux1; eauto with itree.
+  - unpriv_halt. specialize (H a). do 2 step. eapply iter_bind_shalt_aux2; eauto with itree.
+Qed. 
 
-
-Lemma secure_eqit_iter : forall E A1 A2 B1 B2 (RA : A1 -> A2 -> Prop) (RB : B1 -> B2 -> Prop)
-                           b1 b2 Label priv l
+Lemma secure_eqit_iter : forall b1 b2 E A1 A2 B1 B2 (RA : A1 -> A2 -> Prop) (RB : B1 -> B2 -> Prop)
+                           Label priv l
                            (body1 : A1 -> itree E (A1 + B1) ) (body2 : A2 -> itree E (A2 + B2) )
                            (a1 : A1) (a2 : A2),
     RA a1 a2 ->
-    (forall a1 a2, RA a1 a2 -> eqit_secure Label priv (HeterogeneousRelations.sum_rel RA RB) b1 b2 l (body1 a1) (body2 a2) ) ->
-    eqit_secure Label priv RB b1 b2 l (ITree.iter body1 a1) (ITree.iter body2 a2).
+    (forall a1 a2, RA a1 a2 -> eqit_secure b1 b2 Label priv (HeterogeneousRelations.sum_rel RA RB) l (body1 a1) (body2 a2) ) ->
+    eqit_secure b1 b2 Label priv RB l (ITree.iter body1 a1) (ITree.iter body2 a2).
 Proof.
   intros. rename H0 into Hbody. generalize dependent a2. revert a1.
-  (* gcofix CIH. intros. setoid_rewrite unfold_iter.
-  guclo eqit_bind_clo. *)
-
   (* look into the more general secure_eqitC closure, see if that is weakly compatible, *)
-  pcofix CIH.
+  icoinduction c CIH.
   intros a1 a2 Ha. specialize (Hbody a1 a2 Ha) as Hbodya.
-  punfold Hbodya. red in Hbodya. pfold. red.
-  unfold observe. (* write lemmas for unfolding the observe of iter *) cbn.
-  hinduction Hbodya before r; intros; cbn; auto with itree.
-  - inv H; cbn; eauto with itree.
-  - cbn. pclearbot. constructor.
-    left. eapply iter_bind_aux; eauto.
-  - constructor; auto. pclearbot. left. eapply iter_bind_aux; eauto.
-  - unpriv_co. pclearbot. left. eapply iter_bind_aux; eauto.
-  -  unpriv_co. pclearbot. left. eapply iter_bind_aux; eauto.
-  - unpriv_co. pclearbot. left. eapply iter_bind_aux; eauto.
+  step in Hbodya.
+  unfold observe.
+   (* write lemmas for unfolding the observe of iter *) cbn.
+  hinduction Hbodya before E; intros; cbn; auto with itree.
+  - inv H; cbn; eauto with itree. 
+  - cbn. constructor. 
+    eapply iter_bind_aux; eauto. 
+  - constructor; auto. intro. eapply iter_bind_aux; eauto.
+      apply H. 
+  - unpriv_co.  
+    eapply iter_bind_aux; eauto. apply H. 
+  - unpriv_co. eapply iter_bind_aux; eauto. apply H. 
+  - unpriv_co. eapply iter_bind_aux; eauto. apply H. 
   - unpriv_ind. (* here is  where it gets bad, I am pretty sure H0 does match up but could
                   take very particular *) unfold observe at 1. cbn.
     eauto.
   - unpriv_ind. unfold observe at 3. cbn. eauto.
-  - pclearbot. unpriv_halt.
-    left. eapply iter_bind_shalt_aux1; eauto.
-  - unpriv_halt. pclearbot. left. eapply iter_bind_shalt_aux2; eauto.
-  - unpriv_halt. pclearbot. specialize (H b). left.
-    eapply iter_bind_shalt_aux1; eauto.
-  - unpriv_halt. pclearbot. specialize (H a). left. eapply iter_bind_shalt_aux2; eauto.
+  -  unpriv_halt. do 2 step. 
+      eapply iter_bind_shalt_aux1; eauto. 
+  - unpriv_halt. do 2 step.  eapply iter_bind_shalt_aux2; eauto.
+  - unpriv_halt.  specialize (H b). do 2 step. 
+    eapply iter_bind_shalt_aux1; eauto. 
+  - unpriv_halt.  specialize (H a). do 2 step. eapply iter_bind_shalt_aux2; eauto.
 Qed.
 
-Lemma secure_eqit_ret : forall (E : Type -> Type) Label priv l b1 b2 (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (r1 : R1) (r2 : R2),
-    RR r1 r2 -> @eqit_secure E R1 R2 Label priv RR b1 b2 l (Ret r1) (Ret r2).
+Lemma secure_eqit_ret : forall b1 b2 (E : Type -> Type) Label priv l (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (r1 : R1) (r2 : R2),
+    RR r1 r2 -> @eqit_secure b1 b2 E R1 R2 Label priv RR l (Ret r1) (Ret r2).
 Proof.
-  intros. pfold. constructor. auto.
+  intros. step. constructor. auto.
 Qed.

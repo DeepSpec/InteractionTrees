@@ -1,3 +1,4 @@
+**.timing
 **.vo
 **.v.d
 **.glob
@@ -52,3 +53,5 @@ tutorial/imp_test.mli
 *.native
 
 *.install
+.Makefile.d
+Makefile.conf

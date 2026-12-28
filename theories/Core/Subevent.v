@@ -63,7 +63,7 @@ Notation "(||||||| x )" :=
 
 End SumNotations.
 
-Local Open Scope sum_scope.
+#[local] Open Scope sum_scope.
 
 (** A polymorphic version of [Vis]. *)
 Notation vis e k := (Vis (subevent _ e) k).

@@ -1,4 +1,4 @@
-From Coq Require Import Morphisms String.
+From Stdlib Require Import Morphisms String.
 
 From ITree Require Import
      ITree
@@ -13,7 +13,7 @@ From ITree Require Import
 From ITree.Extra Require Import
      Secure.SecureEqHalt
      Secure.SecureEqEuttHalt
-     Secure.SecureEqWcompat
+     Secure.SecureEqProper
      Secure.SecureEqBind
      Secure.StrongBisimProper
 .
@@ -28,8 +28,8 @@ From SecureExample Require Import
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
-Local Open Scope string_scope.
+#[local] Open Scope monad_scope.
+#[local] Open Scope string_scope.
 
 Section LabelledImpTypes.
 Context (Labels : Lattice).
@@ -58,7 +58,7 @@ Qed.
 Definition label_eqit_secure_impstate  (b1 b2 : bool) (Γ : privacy_map Labels) (l : label) {R1 R2 : Type} (RR : R1 -> R2 -> Prop )
            (m1 : stateT map (itree ((impExcE Labels) +' (IOE Labels))) R1)
            (m2 : stateT map (itree ((impExcE Labels) +' (IOE Labels))) R2) : Prop :=
-  forall σ1 σ2, labelled_equiv Γ l σ1 σ2 -> eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ l) RR) b1 b2 l (m1 σ1) (m2 σ2).
+  forall σ1 σ2, labelled_equiv Γ l σ1 σ2 -> eqit_secure b1 b2 _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ l) RR) l (m1 σ1) (m2 σ2).
 
 Definition label_state_sec_eutt {R1 R2} priv l (RR : R1 -> R2 -> Prop) m1 m2 :=
   label_eqit_secure_impstate true true  priv l RR m1 m2.
@@ -72,13 +72,13 @@ Definition sem_expr (e : expr) := interp_imp (denote_expr e).
 Definition state_equiv {E R} (m1 m2 : stateT map (itree E) R) := forall (σ : map), m1 σ ≈ m2 σ.
 
 Global Instance proper_eutt_secure_eutt  {E R1 R2 RR Label priv l} : Proper (@eutt E R1 R1 eq ==> @eutt E R2 R2 eq ==> iff)
-                                                               (eqit_secure Label priv RR true true l).
+                                                               (eqit_secure true true Label priv RR l).
 Proof.
   eapply proper_eqit_secure_eqit.
 Qed.
 
 Global Instance proper_eq_itree_secure_eutt  {E R1 R2 RR Label priv l} : Proper (@eq_itree E R1 R1 eq ==> @eq_itree E R2 R2 eq ==> iff)
-                                                               (eqit_secure Label priv RR true true l).
+                                                               (eqit_secure true true Label priv RR l).
 Proof.
   repeat intro. assert (x ≈ y). rewrite H. reflexivity.
   assert (x0 ≈ y0). rewrite H0. reflexivity. rewrite H1. rewrite H2. tauto.
@@ -88,7 +88,7 @@ Global Instance proper_state_equiv_label_state_sec_eutt {R1 R2 RR priv l} : Prop
 Proof.
   repeat intro. split.
   - intros. do 2 red in H1. do 2 red. intros. red in H0. specialize (H0 σ2). red in H.
-    specialize (H σ1). eapply proper_eutt_secure_eutt; eauto. symmetry. auto. symmetry. auto.
+  specialize (H σ1). eapply proper_eutt_secure_eutt; eauto. rewrite <- H, <- H0. apply H1; eauto.   
   - intros. intros. do 2 red in H1. do 2 red. intros. red in H0. specialize (H0 σ2). red in H.
     specialize (H σ1).  eapply proper_eutt_secure_eutt; eauto.
 Qed.
@@ -178,16 +178,13 @@ Lemma state_secure_eutt_equiv_ret_aux:
     RR r1 r2 ->
     (forall σ1 σ2 : map,
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) RR) true
-                    true observer (interp_imp t1 σ1) (Ret(σ2,r1))) ->
+        eqit_secure true true _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) RR) observer (interp_imp t1 σ1) (Ret(σ2,r1))) ->
     (forall σ1 σ2 : map,
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) RR) true
-                    true observer (interp_imp t2 σ1) (Ret(σ2,r2))) ->
+        eqit_secure true true _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) RR) observer (interp_imp t2 σ1) (Ret(σ2,r2))) ->
     forall σ1 σ2 : map,
       labelled_equiv Γ observer σ1 σ2 ->
-      eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) RR) true
-                  true observer (interp_state (handle_imp _) t1 σ1)
+      eqit_secure true true _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) RR) observer (interp_state (handle_imp _) t1 σ1)
                   (interp_state (handle_imp _) t2 σ2).
 Proof.
   intros R RR t1 t2 observer r1 r2 HRR Hr12 Hr1 Hr2 s1 s2 Hs12.
@@ -198,15 +195,15 @@ Proof.
     cbn in *. etransitivity; eauto. destruct REL1. destruct REL2.  cbn in *. etransitivity; eauto. }
   eapply eqit_secure_trans; eauto. eapply eqit_secure_sym.
   apply eqit_secure_RR_imp with (RR1 := Rst).
-  { intros. split. 2 : cbv; auto. unfold Rst in PR. destruct PR.
+  { intros x0 x1 PR. split. 2 : cbv; auto. unfold Rst in PR. destruct PR.
     symmetry. auto. destruct x0. destruct x1. unfold Rst in *. destruct PR. symmetry. auto. }
-  assert (eqit_secure _ (priv_exc_io Labels) Rst true true observer (Ret (s2, r2) ) (Ret (s2,r1))).
+  assert (eqit_secure true true _ (priv_exc_io Labels) Rst observer (Ret (s2, r2) ) (Ret (s2,r1))).
   { apply secure_eqit_ret. unfold Rst in *. split; auto; cbv; auto. symmetry. auto. }
   apply eqit_secure_RR_imp with (RR1 := rcompose Rst Rst).
   { intros [? ?] [? ?] [? ?]. destruct r3. cbn in *. unfold Rst in *.
     split. 2 : cbv; auto. destruct REL1 as [REL1 _]. destruct REL2 as [REL2 _].
     cbn in *. etransitivity; eauto. destruct REL1. destruct REL2. etransitivity; eauto. }
-  eapply eqit_secure_trans; try apply Hr2; eauto. reflexivity.
+  eapply eqit_secure_trans; try apply Hr2; eauto.
 Qed.
 
 Lemma state_secure_eutt_throw_ret_aux:
@@ -221,12 +218,11 @@ Lemma state_secure_eutt_throw_ret_aux:
                          (ret tt) ->
     forall σ3 σ4 : map,
       labelled_equiv Γ observer σ3 σ4 ->
-      eqit_secure _ (priv_exc_io Labels)
+      eqit_secure true true _ (priv_exc_io Labels)
                   (product_rel (labelled_equiv Γ observer)
                                (sum_rel eq
                                         (fun l1 l2 : label =>
-                                           eqlat l1 bot /\ eqlat l2 bot))) true
-                  true observer
+                                           eqlat l1 bot /\ eqlat l2 bot))) observer
                   (interp_state (handle_imp _)
                                 (throw_prefix t1) σ3)
                   (interp_state (handle_imp _)
@@ -254,20 +250,17 @@ Lemma state_secure_eutt_ret_aux:
   forall R t1 t2 (observer : label) (r1 r2 : R),
     (forall σ1 σ2 : map,
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) (@top2 R R)) true
-                    true observer (interp_imp t1 σ1) (Ret(σ2,r1))) ->
+        eqit_secure true true _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) (@top2 R R)) observer (interp_imp t1 σ1) (Ret(σ2,r1))) ->
     (forall σ1 σ2 : map,
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) (@top2 R R)) true
-                    true observer (interp_imp t2 σ1) (Ret(σ2,r2))) ->
+        eqit_secure true true _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) (@top2 R R)) observer (interp_imp t2 σ1) (Ret(σ2,r2))) ->
     forall σ1 σ2 : map,
       labelled_equiv Γ observer σ1 σ2 ->
-      eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) top2) true
-                  true observer (interp_state (handle_imp _) t1 σ1)
+      eqit_secure true true _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) top2) observer (interp_state (handle_imp _) t1 σ1)
                   (interp_state (handle_imp _) t2 σ2).
 Proof.
   intros R t1 t2 observer r1 r2 Hr1 Hr2 s1 s2 Hs12.
-  eapply state_secure_eutt_equiv_ret_aux; eauto. 2: cbv; auto.
+  eapply state_secure_eutt_equiv_ret_aux; eauto.
   constructor; constructor.
 Qed.
 
@@ -906,7 +899,7 @@ Proof.
     split; auto.
   - right; auto. unfold sem_stmt, interp_imp. do 2 red. intros.
     cbn. setoid_rewrite interp_state_ret. apply secure_eqit_ret; auto.
-    split; auto. cbv. auto.
+    split; auto; cbv; auto.
 Qed.
 
 Lemma well_typed_skip' pc : secure_throw_stmt pc Skip.
@@ -1028,8 +1021,7 @@ Proof.
       intros. setoid_rewrite interp_state_ret. apply secure_eqit_ret.
       split; auto.
     + right; auto. exists 0. unfold sem_expr. cbn. unfold interp_imp. do 2 red.
-      intros. setoid_rewrite interp_state_ret. apply secure_eqit_ret. split; auto.
-      cbv. auto.
+      intros. setoid_rewrite interp_state_ret. apply secure_eqit_ret. split; auto; cbv; auto.
   - inv Htype.
     assert (well_typed_expr l e1 ). eapply well_typed_expr_upward_close; eauto.
     eapply leq_trans_lat with (l2 := join l1 l2); auto. apply leq_join_l; auto.

@@ -1,4 +1,4 @@
-From Coq Require Import Morphisms Program.Basics.
+From Stdlib Require Import Morphisms Program.Basics.
 
 From ITree Require Import
      ITree
@@ -61,7 +61,7 @@ Definition labelled_bisimilar {A B : Type} (RAB : A -> B -> Prop)
   forall (g_imp : map) (g_asm : memory) (regs1 regs2 : registers),
     labelled_equiv _ Γ l g_imp g_asm ->
     (*  maybe I can refactor the double product_rel to something nicer, labelled_equiv instead of Renv? *)
-    eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 Renv) RAB) true true l
+    eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 Renv) RAB) l
                 (interp_asm t1 (regs1, g_imp )) (interp_asm t2 (regs2, g_asm)).
 
 Lemma compile_preserves_ps_security : forall (c : stmt),
@@ -78,7 +78,7 @@ Proof.
   specialize (eutt_secure_eqit_secure) as Htrans.
   eapply Htrans in Heutt; eauto.
   eapply SecureEqEuttHalt.eqit_secure_RR_imp; try apply Heutt.
-  intros. inv PR. inv REL1. destruct x0. destruct r2. clear Hsecs' Htrans Heutt. cbn in *.
+  intros x0 x1 PR. inv PR. inv REL1. destruct x0. destruct r2. clear Hsecs' Htrans Heutt. cbn in *.
   destruct x1. constructor; auto. constructor; auto. cbn. destruct REL2. cbn in *.
   destruct H1. cbn in *. etransitivity; eauto.
 Qed.
@@ -96,26 +96,21 @@ Proof.
   assert (Renv g_asm g_asm). reflexivity.
   assert (Renv g_imp g_imp). reflexivity.
   specialize (SecureEqEuttHalt.eqit_secure_trans) as Htrans.
-  assert (Hsec'' : eqit_secure (PreOrderOfLattice sensitivity_lat) (priv_exc_io sensitivity_lat)
-             (product_rel (product_rel top2 Renv) TT) true true l
+  assert (Hsec'' : eqit_secure true true (PreOrderOfLattice sensitivity_lat) (priv_exc_io sensitivity_lat)
+             (product_rel (product_rel top2 Renv) TT) l
              (interp_asm (denote_stmt s) (regs1, g_imp))
              (interp_asm (denote_asm (compile s) f0 ) (regs2, g_asm) )
          ).
   {
     eapply SecureEqEuttHalt.eqit_secure_RR_imp with (RR1 := rcompose _ _ ).
-    2 : eapply Htrans; eauto. 2 : eapply Hcomp. 2 : reflexivity.
-    intros. inv PR. inv REL1. inv REL2. inv H1. inv H3. constructor; auto.
+    2 : eapply Htrans; eauto.
+    intros x0 x1 PR. inv PR. inv REL1. inv REL2. inv H1. inv H3. constructor; auto.
     constructor; auto. etransitivity; eauto.
   }
-  eapply Htrans in Hsec''; eauto.
-  2 : {
-    apply eqit_secure_sym. eapply Hcomp. reflexivity.
-  }
-  Unshelve. 2 : apply regs1.
-  eapply SecureEqEuttHalt.eqit_secure_RR_imp; try apply Hsec''.
-  intros. inv PR. inv REL1. inv REL2. inv H1. inv H3. constructor; auto.
-  constructor; auto. etransitivity; eauto. etransitivity; eauto. symmetry. eauto.
-  reflexivity.
+  eapply SecureEqEuttHalt.eqit_secure_RR_imp.
+  2 : { eapply Htrans. apply eqit_secure_sym. eapply Hcomp. reflexivity. apply Hsec''. }
+  intros x0 x1 PR. inv PR. inv REL1. inv REL2. inv H1. inv H3. constructor; auto.
+  constructor; auto. etransitivity. symmetry. eassumption. assumption. 
 Qed.
 
 
@@ -129,7 +124,7 @@ Definition labelled_pi_bisimilar {A B : Type} (RAB : A -> B -> Prop)
   forall (g_imp : map) (g_asm : memory) (regs1 regs2 : registers),
     labelled_equiv _ Γ l g_imp g_asm ->
     (*  maybe I can refactor the double product_rel to something nicer *)
-    pi_eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 Renv) RAB) true true l
+    pi_eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 Renv) RAB) l
                 (interp_asm t1 (regs1, g_imp )) (interp_asm t2 (regs2, g_asm)).
 
 Lemma compile_preserves_pi_security : forall (c : stmt),
@@ -171,8 +166,7 @@ Proof.
   eapply Htrans in Heutt1; eauto. apply pi_eqit_secure_sym.
   eapply pi_eqit_secure_RR_imp; eauto. unfold flip.
   intros. inv H3. inv REL1. inv REL2. inv H3. constructor; auto.
-  constructor; auto. etransitivity; eauto. etransitivity; eauto. symmetry. eauto.
-  reflexivity.
+  constructor; auto. etransitivity. symmetry. eassumption. assumption. 
 Qed.
 
 

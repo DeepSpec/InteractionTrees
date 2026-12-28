@@ -1,6 +1,6 @@
 (** Proofs that the Kleisli category of a monad is in fact a category. *)
 
-From Coq Require Import
+From Stdlib Require Import
      Program
      Setoid
      Morphisms
@@ -18,8 +18,8 @@ From ITree Require Import
      Basics.Function.
 
 Import CatNotations.
-Local Open Scope cat_scope.
-Local Open Scope monad_scope.
+#[local] Open Scope cat_scope.
+#[local] Open Scope monad_scope.
 
 
 Section BasicFacts.
@@ -74,7 +74,7 @@ Proof.
   apply Proper_bind; auto.
 Qed.
 
-Local Opaque bind ret eq1.
+#[local] Opaque bind ret eq1.
 
 Lemma pure_assoc_l {a b c : Type}
   : assoc_l (C := Kleisli m) (bif := sum)

@@ -1,6 +1,6 @@
 (** * Definition of a functor *)
 
-From Coq Require Import
+From Stdlib Require Import
      Setoid
      Morphisms.
 
@@ -8,7 +8,7 @@ From ITree Require Import
      CategoryOps.
 
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 
 Section Functor.
 

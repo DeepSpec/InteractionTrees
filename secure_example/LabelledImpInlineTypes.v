@@ -1,4 +1,4 @@
-From Coq Require Import Morphisms String.
+From Stdlib Require Import Morphisms String.
 
 From ITree Require Import
      ITree
@@ -13,7 +13,7 @@ From ITree Require Import
 From ITree.Extra Require Import
      Secure.SecureEqHalt
      Secure.SecureEqEuttHalt
-     Secure.SecureEqWcompat
+     Secure.SecureEqProper
      Secure.SecureEqBind
      Secure.StrongBisimProper
 .
@@ -30,8 +30,8 @@ From SecureExample Require Import
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
-Local Open Scope string_scope.
+#[local] Open Scope monad_scope.
+#[local] Open Scope string_scope.
 
 Section LabelledImpTypes.
 
@@ -58,7 +58,7 @@ Notation E0 := (impExcE sensitivity_lat +' IOE sensitivity_lat).
 Definition label_eqit_secure_impstate  (b1 b2 : bool) (Γ : privacy_map sensitivity_lat) (l : sensitivity) {R1 R2 : Type} (RR : R1 -> R2 -> Prop )
            (m1 : stateT (registers * map) (itree E0) R1)
            (m2 : stateT (registers * map ) (itree E0) R2) : Prop :=
-  forall σ1 σ2 regs1 regs2, labelled_equiv Γ l σ1 σ2 -> eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ l)) RR) b1 b2 l (m1 (regs1,σ1)) (m2 (regs2, σ2)).
+  forall σ1 σ2 regs1 regs2, labelled_equiv Γ l σ1 σ2 -> eqit_secure b1 b2 _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ l)) RR) l (m1 (regs1,σ1)) (m2 (regs2, σ2)).
 
 Definition label_state_sec_eutt {R1 R2} priv l (RR : R1 -> R2 -> Prop) m1 m2 :=
   label_eqit_secure_impstate true true  priv l RR m1 m2.
@@ -74,13 +74,13 @@ Definition sem_expr (e : expr) := interp_imp_inline (denote_expr e).
 Definition state_equiv {E R} (m1 m2 : stateT map (itree E) R) := forall (σ : map), m1 σ ≈ m2 σ.
 
 Global Instance proper_eutt_secure_eutt  {E R1 R2 RR Label priv l} : Proper (@eutt E R1 R1 eq ==> @eutt E R2 R2 eq ==> iff)
-                                                               (eqit_secure Label priv RR true true l).
+                                                               (eqit_secure true true Label priv RR l).
 Proof.
   eapply proper_eqit_secure_eqit.
 Qed.
 
 Global Instance proper_eq_itree_secure_eutt  {E R1 R2 RR Label priv l} : Proper (@eq_itree E R1 R1 eq ==> @eq_itree E R2 R2 eq ==> iff)
-                                                               (eqit_secure Label priv RR true true l).
+                                                               (eqit_secure true true Label priv RR l).
 Proof.
   repeat intro. assert (x ≈ y). rewrite H. reflexivity.
   assert (x0 ≈ y0). rewrite H0. reflexivity. rewrite H1. rewrite H2. tauto.
@@ -140,7 +140,7 @@ Proof.
     eapply secure_eqit_bind; try apply IHe1; eauto. intros [? ?] [? ?] [? ?]. inv H1. cbn in *. destruct p; destruct p0. cbn in *.
     eapply secure_eqit_bind; try apply IHe2; eauto. intros. cbn in *.
     setoid_rewrite interp_state_ret. apply secure_eqit_ret; split; auto.
-    split; auto. cbn. inv H1. inv H5. etransitivity; eauto. reflexivity.
+    split; auto. cbn. inv H1. inv H5. etransitivity; eauto. 
   - repeat setoid_rewrite interp_state_bind.
     match goal with |- eqit_secure _ _ _ _ _ _ _ ?t =>
     assert ( t ≈ ITree.bind (Ret (regs2, σ2, n)) (fun st => ITree.bind (Ret (fst st, n) ) (fun st => Ret (fst st,n))  )  ) end.
@@ -149,7 +149,7 @@ Proof.
     eapply secure_eqit_bind; try apply IHe1; eauto. intros [? ?] [? ?] [? ?]. inv H1. cbn in *. destruct p; destruct p0. cbn in *.
     eapply secure_eqit_bind; try apply IHe2; eauto. intros. cbn in *.
     setoid_rewrite interp_state_ret. apply secure_eqit_ret; split; auto.
-    split; auto. cbn. inv H1. inv H5. etransitivity; eauto. reflexivity.
+    split; auto. cbn. inv H1. inv H5. etransitivity; eauto. 
   - repeat setoid_rewrite interp_state_bind.
     match goal with |- eqit_secure _ _ _ _ _ _ _ ?t =>
     assert ( t ≈ ITree.bind (Ret (regs2, σ2, n)) (fun st => ITree.bind (Ret (fst st, n) ) (fun st => Ret (fst st,n))  )  ) end.
@@ -158,7 +158,7 @@ Proof.
     eapply secure_eqit_bind; try apply IHe1; eauto. intros [? ?] [? ?] [? ?]. inv H1. cbn in *. destruct p; destruct p0. cbn in *.
     eapply secure_eqit_bind; try apply IHe2; eauto. intros. cbn in *.
     setoid_rewrite interp_state_ret. apply secure_eqit_ret; split; auto.
-    split; auto. cbn. inv H1. inv H5. etransitivity; eauto. reflexivity.
+    split; auto. cbn. inv H1. inv H5. etransitivity; eauto.
 Qed.
 
 Lemma expr_only_ret e observer:  exists n : value, label_state_sec_eutt Γ observer top2 (sem_expr e) (ret n) .
@@ -187,16 +187,13 @@ Lemma state_secure_eutt_equiv_ret_aux:
     RR r1 r2 ->
     (forall (σ1 σ2 : map) (regs1 regs2 : registers),
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) true
-                    true observer (interp_imp_inline t1 (regs1,σ1)) (Ret(regs2, σ2,r1))) ->
+        eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) observer (interp_imp_inline t1 (regs1,σ1)) (Ret(regs2, σ2,r1))) ->
     (forall (σ1 σ2 : map) (regs1 regs2 : registers),
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) true
-                    true observer (interp_imp_inline t2 (regs1,σ1)) (Ret(regs2, σ2,r2))) ->
+        eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) observer (interp_imp_inline t2 (regs1,σ1)) (Ret(regs2, σ2,r2))) ->
     forall (σ1 σ2 : map) (regs1 regs2 : registers),
       labelled_equiv Γ observer σ1 σ2 ->
-      eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) true
-                  true observer (interp_imp_inline t1 (regs1, σ1))
+      eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) RR) observer (interp_imp_inline t1 (regs1, σ1))
                   (interp_imp_inline t2 (regs2, σ2)).
 Proof.
   intros R RR t1 t2 observer r1 r2 HRR Hr12 Hr1 Hr2 s1 s2 reg1 regs2 Hs12.
@@ -210,11 +207,11 @@ Proof.
   }
   eapply eqit_secure_trans; eauto. eapply eqit_secure_sym.
   apply eqit_secure_RR_imp with (RR1 := Rst).
-  { intros. split.
+  { intros ? ? PR. split.
     split; [cbv; auto | unfold Rst in *].
     inv PR. inv H. symmetry. auto. inv PR. symmetry. auto.
   }
-  assert (eqit_secure _ (priv_exc_io _) Rst true true observer (Ret (regs2, s2, r2) ) (Ret (regs2, s2,r1))).
+  assert (eqit_secure true true _ (priv_exc_io _) Rst observer (Ret (regs2, s2, r2) ) (Ret (regs2, s2,r1))).
   { apply secure_eqit_ret. unfold Rst in *. split; auto; cbv; auto. symmetry. auto. }
   apply eqit_secure_RR_imp with (RR1 := rcompose Rst Rst).
   {
@@ -224,7 +221,7 @@ Proof.
     - inv H0. inv H2. cbn in *. etransitivity; eauto.
     - inv H0. inv H2. cbn in *. etransitivity; eauto.
   }
-  eapply eqit_secure_trans; try apply Hr2; eauto. reflexivity.
+  eapply eqit_secure_trans; try apply Hr2; eauto.
 Qed.
 
 Lemma state_secure_eutt_throw_ret_aux:
@@ -239,12 +236,11 @@ Lemma state_secure_eutt_throw_ret_aux:
                          (ret tt) ->
     forall (σ3 σ4 : map) (regs1 regs2 : registers),
       labelled_equiv Γ observer σ3 σ4 ->
-      eqit_secure _ (priv_exc_io sensitivity_lat)
+      eqit_secure true true _ (priv_exc_io sensitivity_lat)
                   (product_rel (product_rel top2 (labelled_equiv Γ observer))
                                (sum_rel eq
                                         (fun l1 l2 : sensitivity =>
-                                           eqlat l1 bot /\ eqlat l2 bot))) true
-                  true observer
+                                           eqlat l1 bot /\ eqlat l2 bot))) observer
                   (interp_imp_inline
                                 (throw_prefix t1) (regs1, σ3))
                   (interp_imp_inline
@@ -264,8 +260,12 @@ Proof.
   eapply eqit_secure_RR_imp with (RR1 := rcompose Rst (rcompose eq (fun x1 x2 => Rst x2 x1)) ).
   { unfold Rst.
     intros [ [? ?] [ [] | ?] ] [ [? ?] [ [] | ?] ]; intro Hrcomp; unfold Rst'.
-    - split. split; auto. cbv. auto. cbn. inv Hrcomp. inv REL1. inv H. inv REL2. inv REL0. etransitivity; eauto.
-      cbn in *. inv H. symmetry. auto. split; constructor.
+    - destruct Hrcomp as [rmid HL HR]. destruct HR as [rmid' Heqmid HR].
+      subst rmid'. destruct rmid as [ [? ?] ?].
+      destruct HL as [ [_ HeqL] _ ]. destruct HR as [ [_ HeqR] _ ].
+      cbn in *.
+      split; [ split; [ cbv; auto | ] | split; constructor ].
+      cbn. etransitivity; eauto. symmetry. auto.
     - inv Hrcomp. inv REL2. inv REL3. inv H0.
     - inv Hrcomp. inv REL2. inv REL3. inv REL1. inv H1. inv H2.
     - inv Hrcomp. inv REL2. inv REL3. inv REL1. inv H1. inv H2.
@@ -279,19 +279,16 @@ Lemma state_secure_eutt_ret_aux:
   forall R t1 t2 (observer : sensitivity) (r1 r2 : R),
     (forall (σ1 σ2 : map) (regs1 regs2 : registers),
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) (@top2 R R)) true
-                    true observer (interp_imp_inline t1 (regs1, σ1)) (Ret(regs2, σ2,r1))) ->
+        eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) (@top2 R R)) observer (interp_imp_inline t1 (regs1, σ1)) (Ret(regs2, σ2,r1))) ->
     (forall (σ1 σ2 : map) (regs1 regs2 : registers),
         labelled_equiv Γ observer σ1 σ2 ->
-        eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) (@top2 R R)) true
-                    true observer (interp_imp_inline t2 (regs1, σ1)) (Ret(regs2, σ2,r2))) ->
+        eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) (@top2 R R)) observer (interp_imp_inline t2 (regs1, σ1)) (Ret(regs2, σ2,r2))) ->
     (forall (σ1 σ2 : map) (regs1 regs2 : registers),
       labelled_equiv Γ observer σ1 σ2 ->
-      eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) top2) true
-                  true observer (interp_imp_inline t1 (regs1, σ1))
+      eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 (labelled_equiv Γ observer)) top2) observer (interp_imp_inline t1 (regs1, σ1))
                   (interp_imp_inline t2 (regs2, σ2))).
 Proof.
-  intros. eapply state_secure_eutt_equiv_ret_aux; eauto. 2 : cbv; auto.
+  intros. eapply state_secure_eutt_equiv_ret_aux; eauto.
   constructor; constructor.
 Qed.
 Notation update := LabelledImp.update.
@@ -434,7 +431,7 @@ Proof.
       reflexivity.
       setoid_rewrite interp_state_bind. setoid_rewrite throw_prefix_denote_expr.
       setoid_rewrite interp_state_bind.
-      eapply secure_eqit_bind; eauto. intros [ [regs3 σ3] v1] [ [regs4 σ4] v2] [ [ _ Hσ] Hr]. cbn in Hr; subst. setoid_rewrite interp_state_ret. apply secure_eqit_ret. split; auto. split; auto. red. auto. cbn. split; auto. constructor.
+      eapply secure_eqit_bind; eauto. intros [ [regs3 σ3] v1] [ [regs4 σ4] v2] [ [ _ Hσ] Hr]. cbn in Hr; subst. setoid_rewrite interp_state_ret. apply secure_eqit_ret. repeat split; cbn; auto.
   - case_leq pc observer.
     + left; auto.
       destruct H0 as [n Hn]. unfold sem_throw_stmt.
@@ -467,7 +464,7 @@ Proof.
       setoid_rewrite throw_prefix_ev. setoid_rewrite interp_state_vis. cbn. rewrite bind_ret_l.
       rewrite interp_state_tau. eapply proper_eutt_secure_eutt; repeat rewrite tau_eutt; try reflexivity.
       setoid_rewrite throw_prefix_ret. setoid_rewrite interp_state_ret. cbn. apply secure_eqit_ret.
-      split; try constructor; auto. cbn. constructor. cbn. apply update_labelled_equiv_invisible; auto.
+      split; try constructor; auto. cbn. apply update_labelled_equiv_invisible; auto.
 Qed.
 
 
@@ -501,7 +498,7 @@ Proof.
     cbn in H2, H3. subst. cbn. eapply proper_eutt_secure_eutt; try apply interp_state_trigger.
     cbn. setoid_rewrite bind_trigger. cbn.
     apply eqit_secure_public_Vis; try apply H.
-    intros []. apply secure_eqit_ret; auto. split; auto. split; auto. cbv; auto.
+    intros []. apply secure_eqit_ret; auto. split; auto. split; auto.
   - case_leq pc observer.
     + left; auto. destruct H0 as [n Hn]. do 2 red in Hn. cbn in Hn.
       unfold sem_stmt. cbn. unfold interp_imp_inline, interp_asm. do 2 red.
@@ -639,7 +636,6 @@ Proof.
     intros [ [ ? σ3] [ [] | ?] ] [ [ ? σ4] [ [] | ? ]] [ [ _ Hσ] Hr] ; inv Hr.
     + cbn. inv Hc2obs; try contradiction. eapply H3; eauto.
     + destruct H4; subst; cbn. setoid_rewrite interp_state_ret. apply secure_eqit_ret. split; try constructor; auto.
-      constructor.
   - right; auto. unfold sem_throw_stmt, interp_imp_inline, interp_asm. cbn. do 2 red. intros.
     setoid_rewrite throw_prefix_bind. setoid_rewrite interp_state_bind.
     inv Hc2obs; try contradiction.

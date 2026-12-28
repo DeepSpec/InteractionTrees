@@ -53,7 +53,7 @@ SAZ: This needs to be updated.
 
 (* begin hide *)
 
-From Coq Require Import
+From Stdlib Require Import
      Lia
      Arith
      String
@@ -92,7 +92,7 @@ From ExtLib Require Import
 Import ListNotations.
 
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 
 Import Monads.
 Open Scope monad_scope.
@@ -346,7 +346,7 @@ Section Bisimulation.
   Proof.
     repeat intro. unfold interp_asm, interp_imp.
     repeat rewrite interp_state_bind.
-    eapply eutt_clo_bind.
+    eapply eutt_bind_eutt.
     { eapply H; auto. }
     intros [s1 a] [ [regs mem] a'].
     intros Hs. destruct Hs.
@@ -371,7 +371,7 @@ Section Bisimulation.
     2 : { split; auto. }
     destruct H3. destruct j1 as [s1 a].
     destruct j2 as [ [regs1 mem1] a']. cbn in *.
-    eapply eutt_clo_bind; eauto. intros [s2 r1] [ [regs2 mem2 ] r2 ] Hs.
+    eapply eutt_bind_eutt; eauto. intros [s2 r1] [ [regs2 mem2 ] r2 ] Hs.
     red in Hs. cbn in *. destruct Hs as [Hs Hr].
     inv Hr;
     apply eqit_Ret; constructor; split; auto.
@@ -506,7 +506,7 @@ Section Linking.
       intros. match goal with |- _ ≈ ?t => remember t as t' end.
       unfold body. cbn. repeat setoid_rewrite bind_ret_l.
       rewrite bind_bind. rewrite split_fin_sum_R. cbn.
-      repeat rewrite bind_ret_l. Local Opaque denote_asm. unfold from_bif, FromBifunctor_ktree_fin.
+      repeat rewrite bind_ret_l. #[local] Opaque denote_asm. unfold from_bif, FromBifunctor_ktree_fin.
       rewrite bind_ret_l. rewrite split_merge. cbn.
       setoid_rewrite bind_ret_l. rewrite bind_bind.
       unfold from_bif, FromBifunctor_ktree_fin. setoid_rewrite bind_ret_l.
@@ -532,7 +532,7 @@ Section Linking.
       - rewrite bind_ret_l. cbn. rewrite <- HH. rewrite <- Heq. rewrite merge_split. reflexivity.
     }
     rewrite HJ.
-    do 5 red. intros. Local Opaque denote_asm. unfold loop. cbn.
+    do 5 red. intros. #[local] Opaque denote_asm. unfold loop. cbn.
     rewrite bind_bind. rewrite bind_ret_l. unfold from_bif, FromBifunctor_ktree_fin.
     rewrite bind_ret_l. cbn.
     setoid_rewrite unfold_iter_ktree. cbn. unfold to_bif, ToBifunctor_ktree_fin.
@@ -545,7 +545,7 @@ Section Linking.
       setoid_rewrite unfold_iter_ktree. cbn. repeat rewrite bind_bind.
       repeat setoid_rewrite bind_ret_l. cbn. rewrite split_fin_sum_L. cbn.
       rewrite bind_bind. setoid_rewrite bind_ret_l. cbn.
-      match goal with |- eqit eq true true (ITree.bind _ ?k ) _ => remember k as k_id  end.
+      match goal with |- eqit true true eq (ITree.bind _ ?k ) _ => remember k as k_id end.
       assert (HK : forall r, k_id r ≈ Ret r ).
       {
         subst. intros. destruct (split_fin_sum _ _ r) as [d | c] eqn : Heqr .
@@ -590,7 +590,7 @@ Section Linking.
     rewrite relabel_asm_correct.
 
     intros ?.
-    Local Opaque denote_asm.
+    #[local] Opaque denote_asm.
 
     unfold CategoryOps.cat, Cat_sub, CategoryOps.cat, Cat_Kleisli; simpl.
     rewrite denote_after.
@@ -613,7 +613,7 @@ Section Linking.
       rewrite bind_ret_r'.
       { rewrite (unique_f0 (fi' 0)). reflexivity. }
       { intros.
-        Local Opaque split_fin_sum R. cbv. Local Transparent split_fin_sum R.
+        #[local] Opaque split_fin_sum R. cbv. #[local] Transparent split_fin_sum R.
         rewrite split_fin_sum_R. reflexivity. }
 
     - rewrite !bind_ret_l.
@@ -628,7 +628,7 @@ Section Linking.
       setoid_rewrite bind_ret_l.
       rewrite bind_ret_r'.
       { rewrite (unique_f0 (fi' 0)). reflexivity. }
-      { intros. Local Opaque split_fin_sum L. cbv. Local Transparent split_fin_sum R.
+      { intros. #[local] Opaque split_fin_sum L. cbv. #[local] Transparent split_fin_sum R.
         rewrite split_fin_sum_L. reflexivity. }
   Qed.
 
@@ -660,9 +660,9 @@ Section Linking.
     rewrite bind_ret_l.
     destruct (label_case x); cbn.
     - rewrite !bind_bind. setoid_rewrite bind_ret_l. setoid_rewrite bind_bind.
-      eapply eutt_clo_bind; try reflexivity. intros; subst.
+      eapply eutt_bind_eutt; try reflexivity. intros; subst.
       repeat rewrite bind_bind.
-      eapply eutt_clo_bind; try reflexivity. intros; subst.
+      eapply eutt_bind_eutt; try reflexivity. intros; subst.
       unfold from_bif, FromBifunctor_ktree_fin; cbn.
       repeat rewrite bind_bind.
       repeat setoid_rewrite bind_ret_l.
@@ -675,7 +675,7 @@ Section Linking.
       + rewrite (relabel_asm_correct _ _ _ _). cbn.
         rewrite bind_ret_l.
         setoid_rewrite bind_bind.
-        eapply eutt_clo_bind; try reflexivity.
+        eapply eutt_bind_eutt; try reflexivity.
         intros ? ? [].
         repeat rewrite bind_ret_l.
         apply eqit_Ret.
@@ -720,13 +720,13 @@ Proof.
     destruct r2.
     + specialize @pure_asm_correct as Hpac. do 5 red in Hpac. setoid_rewrite Hpac.
       clear Hpac. cbn. repeat setoid_rewrite bind_ret_l.
-      apply eqit_Ret. cbn. unfold unsubm. Local Transparent L. apply unique_fin.
+      apply eqit_Ret. cbn. unfold unsubm. #[local] Transparent L. apply unique_fin.
       auto.
     + unfold direct_output_while_exc. specialize @relabel_asm_correct as Hrac.
       do 5 red in Hrac. rewrite Hrac. cbn. repeat rewrite bind_bind.
       repeat setoid_rewrite bind_ret_l. cbn. unfold unsubm, id_, Id_sub, id_, Id_Fun.
       eapply eqit_bind'; try reflexivity. intros; subst. apply eqit_Ret. apply unique_fin.
-      Local Transparent L. destruct r0 as [n Hn]. Opaque L.
+      #[local] Transparent L. destruct r0 as [n Hn]. Opaque L.
       do 3 (destruct n; auto). lia.
   - unfold cat, Cat_sub, cat, Cat_Kleisli. cbn. rewrite bind_bind.
     rewrite bind_ret_l. unfold inr_, Inr_sub, inr_, Inr_Kleisli, lift_ktree_. cbn.
@@ -735,7 +735,7 @@ Proof.
     setoid_rewrite unique_f0. cbn.
     unfold unsubm.  unfold merge, case_, Case_sub, to_bif, ToBifunctor_Fun_fin.
     cbn. unfold cat, Cat_Fun.  rewrite split_fin_sum_R. apply eqit_Ret.
-    cbn. unfold id_, Id_sub, id_, Id_Fun. cbn. apply unique_fin. cbn. Local Transparent L.
+    cbn. unfold id_, Id_sub, id_, Id_Fun. cbn. apply unique_fin. cbn. #[local] Transparent L.
     auto.
 Qed.
 
@@ -755,13 +755,13 @@ Proof.
  - repeat setoid_rewrite bind_ret_l. cbn. unfold id.
    unfold merge, case_, Case_sub, case_, Case_Kleisli, case_sum, to_bif, ToBifunctor_Fun_fin.
    cbn. setoid_rewrite <- bind_ret_r at 4. eapply eqit_bind' with (RR := eq).
-   + match goal with |- eqit eq true true (denote_asm c ?f1) (denote_asm c (?f2) ) => assert (HH : f1 = f2) end.
+   + match goal with |- eqit true true eq (denote_asm c ?f1) (denote_asm c (?f2) ) => assert (HH : f1 = f2) end.
    { apply unique_fin. auto. }
    rewrite HH. reflexivity.
    + intros; subst. destruct r2. cbn. apply eqit_Ret. apply unique_fin. cbn. lia.
  - repeat setoid_rewrite bind_ret_l. cbn. setoid_rewrite <- bind_ret_r at 4.
    eapply eqit_bind' with (RR := eq).
-   + match goal with |- eqit eq true true (denote_asm c ?f1) (denote_asm c (?f2) ) => assert (HH : f1 = f2) end.
+   + match goal with |- eqit true true eq (denote_asm c ?f1) (denote_asm c (?f2) ) => assert (HH : f1 = f2) end.
      { apply unique_fin. auto. }
      rewrite HH. reflexivity.
    + intros; subst. apply eqit_Ret. apply unique_fin. destruct r2. cbn. lia.
@@ -870,12 +870,12 @@ Section Correctness.
       repeat setoid_rewrite interp_state_bind.
 
       (* The Induction hypothesis on [e1] relates the first itrees *)
-      eapply eutt_clo_bind.
+      eapply eutt_bind_eutt.
       { eapply IHe1; assumption. }
       (* We obtain new related environments *)
       intros [g_imp' v] [ [g_asm' l'] [] ]    HSIM.
       (* The Induction hypothesis on [e2] relates the second itrees *)
-      eapply eutt_clo_bind.
+      eapply eutt_bind_eutt.
       { eapply IHe2.
         eapply sim_rel_Renv; eassumption. }
       (* And we once again get new related environments *)
@@ -899,12 +899,12 @@ Section Correctness.
       repeat setoid_rewrite interp_state_bind.
 
       (* The Induction hypothesis on [e1] relates the first itrees *)
-      eapply eutt_clo_bind.
+      eapply eutt_bind_eutt.
       { eapply IHe1; assumption. }
       (* We obtain new related environments *)
       intros [g_imp' v] [ [g_asm' l'] [] ]    HSIM.
       (* The Induction hypothesis on [e2] relates the second itrees *)
-      eapply eutt_clo_bind.
+      eapply eutt_bind_eutt.
       { eapply IHe2.
         eapply sim_rel_Renv; eassumption. }
       (* And we once again get new related environments *)
@@ -928,12 +928,12 @@ Section Correctness.
       repeat setoid_rewrite interp_state_bind.
 
       (* The Induction hypothesis on [e1] relates the first itrees *)
-      eapply eutt_clo_bind.
+      eapply eutt_bind_eutt.
       { eapply IHe1; assumption. }
       (* We obtain new related environments *)
       intros [g_imp' v] [ [g_asm' l'] [] ]    HSIM.
       (* The Induction hypothesis on [e2] relates the second itrees *)
-      eapply eutt_clo_bind.
+      eapply eutt_bind_eutt.
       { eapply IHe2.
         eapply sim_rel_Renv; eassumption. }
       (* And we once again get new related environments *)
@@ -970,7 +970,7 @@ Section Correctness.
     (* By correctness of the compilation of expressions,
        we can match the head trees.
      *)
-    eapply eutt_clo_bind.
+    eapply eutt_bind_eutt.
     { eapply compile_expr_correct; eauto. }
 
     (* Once again, we get related environments *)
@@ -995,7 +995,7 @@ Section Correctness.
     red. intros. unfold compile_output. unfold interp_imp, interp_asm.
     rewrite denote_list_app.
     do 2 rewrite interp_state_bind.
-    eapply eutt_clo_bind.
+    eapply eutt_bind_eutt.
     { eapply compile_expr_correct; eauto. }
     intros [g_imp' v]  [ [g_asm' l'] y] HSIM.
     simpl in HSIM. cbn.
@@ -1037,7 +1037,7 @@ Section Correctness.
     rewrite unfold_iter_ktree.
     rewrite unfold_iter.
     rewrite !bind_bind.
-    eapply eutt_clo_bind. reflexivity.
+    eapply eutt_bind_eutt. reflexivity.
     intros. subst.
     destruct u2 as [[]|[]].
     2 : { force_right. reflexivity. }
@@ -1046,7 +1046,7 @@ Section Correctness.
     apply eutt_iter' with (RI := fun _ r => inl tt = r).
     - intros _ _ [].
       rewrite <- bind_ret_r at 1.
-      eapply eutt_clo_bind; try reflexivity.
+      eapply eutt_bind_eutt; try reflexivity.
       intros [|[]] _ []; apply eqit_Ret; auto; constructor; auto.
     - constructor.
   Qed.
@@ -1082,19 +1082,19 @@ Section Correctness.
       reflexivity.
     - simpl. rewrite bind_bind. setoid_rewrite bind_bind. rewrite throw_prefix_bind.
       rewrite IHe1. rewrite bind_bind. setoid_rewrite bind_ret_l.
-      eapply eutt_clo_bind; try reflexivity. intros; subst.
+      eapply eutt_bind_eutt; try reflexivity. intros; subst.
       rewrite throw_prefix_bind. rewrite IHe2. rewrite bind_bind.
       setoid_rewrite bind_ret_l. setoid_rewrite throw_prefix_ret.
       reflexivity.
     - simpl. rewrite bind_bind. setoid_rewrite bind_bind. rewrite throw_prefix_bind.
       rewrite IHe1. rewrite bind_bind. setoid_rewrite bind_ret_l.
-      eapply eutt_clo_bind; try reflexivity. intros; subst.
+      eapply eutt_bind_eutt; try reflexivity. intros; subst.
       rewrite throw_prefix_bind. rewrite IHe2. rewrite bind_bind.
       setoid_rewrite bind_ret_l. setoid_rewrite throw_prefix_ret.
       reflexivity.
     -  simpl. rewrite bind_bind. setoid_rewrite bind_bind. rewrite throw_prefix_bind.
       rewrite IHe1. rewrite bind_bind. setoid_rewrite bind_ret_l.
-      eapply eutt_clo_bind; try reflexivity. intros; subst.
+      eapply eutt_bind_eutt; try reflexivity. intros; subst.
       rewrite throw_prefix_bind. rewrite IHe2. rewrite bind_bind.
       setoid_rewrite bind_ret_l. setoid_rewrite throw_prefix_ret.
       reflexivity.
@@ -1154,7 +1154,7 @@ Section Correctness.
       cbn. rewrite throw_prefix_bind. rewrite <- fold_to_itree'.
       rewrite throw_prefix_denote_expr. rewrite bind_bind. setoid_rewrite bind_ret_l.
       red. intros. unfold interp_imp, interp_asm. do 2 rewrite interp_state_bind.
-      eapply eutt_clo_bind.
+      eapply eutt_bind_eutt.
       { eapply compile_expr_correct; eauto. }
       intros. destruct u1 as [s v]. destruct u2 as [ [reg mem] ?  ]. destruct u.
       cbn. assert (Htmp : reg 0 = v).
@@ -1182,7 +1182,7 @@ Section Correctness.
         repeat rewrite bind_bind. setoid_rewrite bind_bind. setoid_rewrite bind_ret_l.
         red. intros.
         unfold interp_asm, interp_imp.
-        do 2 rewrite interp_state_bind. eapply eutt_clo_bind.
+        do 2 rewrite interp_state_bind. eapply eutt_bind_eutt.
         {  eapply compile_expr_correct; auto. }
         intros [m v] [ [reg mem] [] ]. cbn.
         intros [HRenv [ Hreg0  ? ] ].
@@ -1196,7 +1196,7 @@ Section Correctness.
         * repeat setoid_rewrite bind_bind. setoid_rewrite throw_prefix_bind.
           setoid_rewrite bind_bind. rewrite bind_trigger. rewrite interp_state_vis.
           cbn. setoid_rewrite bind_ret_l. rewrite tau_eutt. cbn. unfold get_reg, tmp_if. rewrite Hreg0.
-          setoid_rewrite bind_bind. do 2 rewrite interp_state_bind. eapply eutt_clo_bind.
+          setoid_rewrite bind_bind. do 2 rewrite interp_state_bind. eapply eutt_bind_eutt.
           { apply IHs. auto. }
           intros [ st [ [] | [ | ] ] ] [ [reg' mem' ] l' ] Hst.
           -- cbn. setoid_rewrite bind_ret_l. setoid_rewrite throw_prefix_ret.

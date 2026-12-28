@@ -1,4 +1,4 @@
-From Coq Require Import Arith Lia List.
+From Stdlib Require Import Arith Lia List.
 
 From ITree Require Import ITree.
 
@@ -12,7 +12,7 @@ From SecureExample Require Import
 
 Import ListNotations.
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 
 Import LabelledAsmCombinators.
 

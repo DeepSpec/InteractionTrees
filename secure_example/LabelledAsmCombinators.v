@@ -20,7 +20,7 @@
  *)
 
 (* begin hide *)
-From Coq Require Import
+From Stdlib Require Import
      Arith
      List
      Program.Basics
@@ -48,7 +48,7 @@ From SecureExample Require Import
 .
 
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 (* end hide *)
 
 (* ================================================================= *)
@@ -180,7 +180,7 @@ Definition loop_asm {I A B} (ab : asm (I + A) (I + B)) : asm A B :=
 Import MonadNotation.
 Import ITreeNotations.
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 (* end hide *)
 
 Section Correctness.

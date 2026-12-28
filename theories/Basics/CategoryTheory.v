@@ -4,7 +4,7 @@
     operations, this module describes their properties. *)
 
 (* begin hide *)
-From Coq Require Import Setoid Morphisms.
+From Stdlib Require Import Setoid Morphisms.
 
 From ITree.Basics Require Import
      CategoryOps
@@ -12,7 +12,7 @@ From ITree.Basics Require Import
 
 Import Carrier.
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 
 Set Warnings "-future-coercion-class-field".
 (* end hide *)
@@ -126,7 +126,7 @@ Section OppositeCat.
      meta-variable.
      It also loops easily with the [Fun] since it can interpret it as being [Op]
      too easily.
-     I therefore don't declare them [Global] and use [Local Existing Instance] where
+     I therefore don't declare them [Global] and use [#[local] Existing Instance] where
      needed. I don't know if there's a better way to go.
    *)
   Instance Eq2_Op : Eq2 (op C) :=
@@ -154,9 +154,9 @@ Section DaggerLaws.
   Class DaggerInvolution : Prop :=
     dagger_invol : forall a b (f: C a b), dagger (dagger f) ⩯ f.
 
-  Local Existing Instance Eq2_Op.
-  Local Existing Instance Id_Op.
-  Local Existing Instance Cat_Op.
+  #[local] Existing Instance Eq2_Op.
+  #[local] Existing Instance Id_Op.
+  #[local] Existing Instance Cat_Op.
   Class DaggerLaws : Prop := {
     dagger_involution : DaggerInvolution ;
     dagger_functor : Functor (op C) C id (@dagger obj C _)

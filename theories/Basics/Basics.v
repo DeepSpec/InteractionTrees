@@ -3,10 +3,10 @@
 (** Not specific to itrees. *)
 
 (* begin hide *)
-From Coq Require
+From Stdlib Require
      Ensembles.
 
-From Coq Require Import
+From Stdlib Require Import
      RelationClasses.
 
 From ExtLib Require Import
@@ -20,7 +20,7 @@ From ExtLib Require Import
 Import
   FunctorNotation
   MonadNotation.
-Local Open Scope monad.
+#[local] Open Scope monad.
 (* end hide *)
 
 (** ** Parametric functions *)
@@ -164,6 +164,7 @@ Inductive iter_Prop {R I : Type} (step : I -> I + R -> Prop) (i : I) (r : R)
 #[global] Polymorphic Instance MonadIter_Prop : MonadIter Ensembles.Ensemble := @iter_Prop.
 
 (* Elementary constructs for predicates. To be moved in their own file eventually *)
+(* TODO: Make the file to move these into. *)
 Definition equiv_pred {A : Type} (R S: A -> Prop): Prop :=
   forall a, R a <-> S a.
 

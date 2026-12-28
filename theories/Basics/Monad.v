@@ -1,7 +1,7 @@
 (** * Monad laws and associated typeclasses *)
 
 (* begin hide *)
-From Coq Require Import
+From Stdlib Require Import
      Morphisms.
 
 From ExtLib Require Export
@@ -33,7 +33,7 @@ Section Laws.
   Context {Eq1 : @Eq1 M}.
   Context {Monad : Monad M}.
 
-  Local Open Scope monad_scope.
+  #[local] Open Scope monad_scope.
 
   (* Monad laws up to [M]'s canonical equivalence relation. *)
   (* This differs coq-ext-lib's [MonadLaws] in that the equiv. relation may be

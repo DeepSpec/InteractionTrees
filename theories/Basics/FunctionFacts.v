@@ -1,7 +1,7 @@
 (** * Theorems for [ITree.Basics.Function] *)
 
 (* begin hide *)
-From Coq Require Import
+From Stdlib Require Import
      Morphisms.
 
 From ITree Require Import
@@ -11,7 +11,7 @@ From ITree Require Import
      Basics.Function.
 
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 (* end hide *)
 
 #[global]

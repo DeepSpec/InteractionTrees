@@ -17,7 +17,7 @@
 *)
 
 (* begin hide *)
-From Coq Require Import List.
+From Stdlib Require Import List.
 Import ListNotations.
 
 From ITree Require Import ITree.
@@ -30,7 +30,7 @@ From SecureExample Require Import
      Utils_tutorial.
 
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 (* end hide *)
 
 (* ================================================================= *)

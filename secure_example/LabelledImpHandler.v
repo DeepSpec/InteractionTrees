@@ -13,7 +13,7 @@ From SecureExample Require Import
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
+#[local] Open Scope monad_scope.
 
 Section LabelledImpHandler.
 
@@ -77,7 +77,7 @@ Ltac destruct_imp_ev := repeat match goal with
 Lemma interp_eqit_secure_imp : forall (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (priv_map : privacy_map)
                                  (t1 : itree (impExcE +' stateE +' IOE) R1 )
                                  (t2 : itree (impExcE +' stateE +' IOE) R2),
-    eqit_secure sense_preorder (priv_imp priv_map) RR true true Public t1 t2 ->
+    eqit_secure true true sense_preorder (priv_imp priv_map) RR Public t1 t2 ->
     low_eqit_secure_impstate true true priv_map RR (interp_imp t1 )  (interp_imp t2).
 Proof.
   red. intros.
@@ -90,7 +90,7 @@ Proof.
         setoid_rewrite bind_trigger. apply eqit_secure_public_Vis. cbv. auto.
         intros [].
       * eapply respect_private_e. cbv. auto. constructor. intros [].
-        intros. setoid_rewrite bind_trigger. pfold. constructor. intros [].
+        intros. setoid_rewrite bind_trigger. step. constructor. intros [].
         cbv. auto.
     + destruct (priv_map x) eqn : Hl.
       * apply respect_public'. cbv. rewrite Hl. auto.

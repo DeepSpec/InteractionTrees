@@ -1,5 +1,5 @@
 (* begin hide *)
-From Coq Require Import
+From Stdlib Require Import
      Morphisms.
 
 From ITree Require Import
@@ -9,7 +9,7 @@ From ITree Require Import
 Require Import SecureExample.KTreeFin.
 
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 (* end hide *)
 
 Section CategoryTheory.

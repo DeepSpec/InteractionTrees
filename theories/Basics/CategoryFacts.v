@@ -1,7 +1,7 @@
 (** * General facts about categories *)
 
 (* begin hide *)
-From Coq Require Import
+From Stdlib Require Import
      Setoid Morphisms.
 
 From ITree.Basics Require Import
@@ -9,7 +9,7 @@ From ITree.Basics Require Import
 
 Import Carrier.
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 (* end hide *)
 
 Create HintDb cat.

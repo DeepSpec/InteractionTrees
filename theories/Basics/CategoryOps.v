@@ -47,7 +47,7 @@
     [cat]. The common way to use them is:
 [[
   Import CatNotations.
-  Local Open Scope cat.
+  #[local] Open Scope cat.
 ]]
  *)
 
@@ -113,7 +113,7 @@ Class Initial (i : obj) :=
   empty : forall a, C i a.
 
 (** If there is a terminal object [t], its terminal morphisms are written
-    [one : C a i]. *)
+    [one : C a t]. *)
 Class Terminal (t : obj) :=
   one : forall a, C a t.
 
@@ -268,7 +268,7 @@ Infix ">>>" := cat (at level 50, left associativity) : cat_scope.
 
 End CatNotations.
 
-Local Open Scope cat.
+#[local] Open Scope cat.
 
 (** ** Derived constructions *)
 

@@ -13,7 +13,7 @@
     (dune (< 3.24~))
     (coq (or (and (>= 8.14) (< 9.4~)) (= dev)))
     (coq-ext-lib (>= 0.11.1))
-    (coq-paco (>= 4.2.1)))
+    (rocq-coinduction (>= 1.21)))
   (tags ("org:deepspec"))
   (authors
     "Li-yao Xia"
@@ -32,7 +32,7 @@
     (dune (< 3.24~))
     coq
     coq-ext-lib
-    coq-paco
+    rocq-coinduction
     coq-itree)
   (tags ("org:deepspec"))
   (authors

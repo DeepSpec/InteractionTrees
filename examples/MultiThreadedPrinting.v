@@ -1,7 +1,7 @@
 Set Implicit Arguments.
 Set Contextual Implicit.
 
-From Coq Require Import
+From Stdlib Require Import
      String.
 
 From ITree Require Import
@@ -9,7 +9,7 @@ From ITree Require Import
      Events.Concurrency.
 
 Import ITreeNotations.
-Local Open Scope itree_scope.
+#[local] Open Scope itree_scope.
 
 (* An OCaml-interpreted event that just prints the given string. *)
 Variant printE : Type -> Type :=
