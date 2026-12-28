@@ -83,10 +83,9 @@ Section eqit.
       on [itreeF], which is then composed with [observe] to obtain
       a relation transformer on [itree] ([eqit_]).
 
-      In short, this is necessitated by the fact that dependent
-      pattern-matching is not allowed on [itree].
+      The boolean parameters [b1] and [b2] control whether we are allowed
+      to skip [TauF] on the left or on the right.
    *)
-
   Inductive eqitF {R1 R2 : Type} (RR : R1 -> R2 -> Prop) (b1 b2: bool) (sim : itree E R1 -> itree E R2 -> Prop) :
     itree' E R1 -> itree' E R2 -> Prop :=
   | EqRet r1 r2
@@ -109,6 +108,7 @@ Section eqit.
   .
   Hint Constructors eqitF : itree.
 
+  (* The endofunction [eqit_]. *)
   Definition eqit_ {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2
     (sim : itree E R1 -> itree E R2 -> Prop) :
     itree E R1 -> itree E R2 -> Prop :=
@@ -116,26 +116,31 @@ Section eqit.
   Hint Unfold eqit_ : itree.
   (** [eqitF] and [eqit_] are both monotone. *)
 
+  (* [eqit_] is monotone. *)
   Lemma eqitF_mono {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 : Proper (leq ==> leq) (eqit_ RR b1 b2).
   Proof. monauto. Qed. 
 
-  (* The monotone relation `b`. `eqit` is `gfp b`. *)
-
+  (* [eqit_] packaged with its proof of monotonicity. *)
   Definition eqit_mon {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 : mon (itree E R1 -> itree E R2 -> Prop) :=
     {| body := eqit_ RR b1 b2 ; Hbody := eqitF_mono RR b1 b2 |}.
 
+  (* Generic bisimilarity on itrees. *)
   Definition eqit {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 : itree E R1 -> itree E R2 -> Prop :=
     gfp (eqit_mon RR b1 b2).
 
-  (** Strong bisimulation on itrees. If [eqit RR t1 t2],
-      we say that [t1] and [t2] are (strongly) bisimilar. As hinted
-      at above, bisimilarity can be intuitively thought of as
-      equality. *)
-
+  (** Strong bisimilarity: the two trees produce exactly the same constructors.
+    [eq_itree] does not imply [eq] constructively, but that axiom can be admitted
+    (see [EqAxiom.v]). *)
   Definition eq_itree {R1 R2} (RR : R1 -> R2 -> Prop) := eqit RR false false.
 
+  (** Weak bisimilarity, or "equivalence up to taus":
+    the two trees produce the same constructors up to ignoring taus.*)
   Definition eutt {R1 R2} (RR : R1 -> R2 -> Prop) := eqit RR true true.
 
+  (** Left-weak bisimilarity: the two trees produce the same constructors
+    up to ignoring taus on the left. Taus on the right must be matched
+    with taus on the left. This is a preorder relation: the left term
+    has "more taus" than the right term (hence "ge" for "Greater or Equal").  *)
   Definition euttge {R1 R2} (RR : R1 -> R2 -> Prop) := eqit RR true false.
 
 End eqit.
