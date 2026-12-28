@@ -52,7 +52,7 @@ Proof.
   intros; split; intros HP; red in HP; red.
   assert (t ≈ t) by auto. 
   - eapply eutt_conj; [reflexivity | auto].
-  - eapply (eqit_mono (fun x y : X => x = y /\ Q x)); eauto.
+  - eapply (eqit_mono _ _ _ _ (fun x y : X => x = y /\ Q x)); eauto.
     now intros!. 
 Qed.
 
@@ -134,7 +134,7 @@ Lemma has_post_True : forall {E X} (t : itree E X),
     t ⤳ fun _ => True.
 Proof.
   intros *. red.
-  eapply (eqit_mono eq _ true true); auto. 
+  eapply (eqit_mono true true _ _ eq _); auto.
 Qed.
 
 (** Structural proof rules *)

@@ -19,6 +19,7 @@ Import MonadNotation.
 (* will need more propositional constraints on Preorders *)
 
 Section SecureProgInsens.
+  Context (b1 b2 : bool).
   Context {E : Type -> Type} {R1 R2 : Type}.
   Context (Label : Preorder).
   Context (priv : forall A, E A -> L).
@@ -29,50 +30,50 @@ Section SecureProgInsens.
   want it to be an equivalence
   *)
 
-  Variant pi_secure_eqitF (b1 b2 : bool) (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree' E R1 -> itree' E R2 -> Prop :=
+  Variant pi_secure_eqitF (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree' E R1 -> itree' E R2 -> Prop :=
 
     (* eqitF constructors *)
-    | pisecEqRet r1 r2 : RR r1 r2 -> pi_secure_eqitF b1 b2 l sim (RetF r1) (RetF r2)
-    | pisecEqTau t1 t2 : sim t1 t2 -> pi_secure_eqitF b1 b2 l sim (TauF t1) (TauF t2)
-    | pisecEqTauL t1 t2 (CHECK : b1) : sim t1 t2 -> pi_secure_eqitF b1 b2 l sim (TauF t1) (observe t2)
-    | pisecEqTauR t1 t2 (CHECK : b2) : sim t1 t2 -> pi_secure_eqitF b1 b2 l sim (observe t1) (TauF t2)
+    | pisecEqRet r1 r2 : RR r1 r2 -> pi_secure_eqitF l sim (RetF r1) (RetF r2)
+    | pisecEqTau t1 t2 : sim t1 t2 -> pi_secure_eqitF l sim (TauF t1) (TauF t2)
+    | pisecEqTauL t1 t2 (CHECK : b1) : sim t1 t2 -> pi_secure_eqitF l sim (TauF t1) (observe t2)
+    | pisecEqTauR t1 t2 (CHECK : b2) : sim t1 t2 -> pi_secure_eqitF l sim (observe t1) (TauF t2)
     (* info_flow protecting coinductive constructors *)
     | piEqVisPriv {A} (e : E A) k1 k2 (SECCHECK : leq (priv A e) l) :
-        ((forall a, sim (k1 a) (k2 a) : Prop)) -> pi_secure_eqitF b1 b2 l sim (VisF e k1) (VisF e k2)
+        ((forall a, sim (k1 a) (k2 a) : Prop)) -> pi_secure_eqitF l sim (VisF e k1) (VisF e k2)
     | piEqVisUnPrivTauLCo {A} (e : E A) k1 t2 (SECCHECK : ~ leq (priv A e) l) :
-        (forall a, sim (k1 a) t2) -> pi_secure_eqitF b1 b2 l sim (VisF e k1) (TauF t2)
+        (forall a, sim (k1 a) t2) -> pi_secure_eqitF l sim (VisF e k1) (TauF t2)
     | piEqVisUnPrivTauRCo {A} (e : E A) t1 k2 (SECCHECK : ~ leq (priv A e) l) :
-        (forall a, sim t1 (k2 a)) -> pi_secure_eqitF b1 b2 l sim (TauF t1) (VisF e k2)
+        (forall a, sim t1 (k2 a)) -> pi_secure_eqitF l sim (TauF t1) (VisF e k2)
     | piEqVisUnPrivVisCo {A B} (e1 : E A) (e2 : E B) k1 k2 (SECCHECK1 : ~ leq (priv A e1) l) (SECCHECK2 : ~ leq (priv B e2) l)
         :
-        (forall a b, sim (k1 a) (k2 b)) -> pi_secure_eqitF b1 b2 l sim (VisF e1 k1) (VisF e2 k2)
+        (forall a b, sim (k1 a) (k2 b)) -> pi_secure_eqitF l sim (VisF e1 k1) (VisF e2 k2)
     (* info_flow protecting inductive constructors *)
     | piEqVisUnPrivLInd {A} (e : E A) k1 t2 (CHECK : b1) (SECCHECK : ~ leq (priv A e) l) :
         (forall a, sim (k1 a) t2 ) ->
-        pi_secure_eqitF b1 b2 l sim (VisF e k1) (observe t2)
+        pi_secure_eqitF l sim (VisF e k1) (observe t2)
     | piEqVisUnPrivRInd {A} (e : E A) t1 k2 (CHECK : b2) (SECCHECK : ~ leq (priv A e) l) :
         (forall a, sim t1 (k2 a) ) ->
-        pi_secure_eqitF b1 b2 l sim (observe t1) (VisF e k2)
+        pi_secure_eqitF l sim (observe t1) (VisF e k2)
   .
 
   Hint Constructors pi_secure_eqitF : itree.
 
-  Definition pi_secure_eqit_ (b1 b2 : bool) (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree E R1 -> itree E R2 -> Prop :=
-    fun t1 t2 => pi_secure_eqitF b1 b2 l sim (observe t1) (observe t2).
+  Definition pi_secure_eqit_ (l : L) (sim : itree E R1 -> itree E R2 -> Prop) : itree E R1 -> itree E R2 -> Prop :=
+    fun t1 t2 => pi_secure_eqitF l sim (observe t1) (observe t2).
 
   Hint Unfold pi_secure_eqit_ : itree.
 
-  Lemma pi_secure_eqitF_mono b1 b2 l :
+  Lemma pi_secure_eqitF_mono l :
     Proper (respectful Coinduction.lattice.leq Coinduction.lattice.leq)
-      (pi_secure_eqit_ b1 b2 l).
+      (pi_secure_eqit_ l).
   Proof.
     intros!. red; red in H0.
     induction H0; try solve [constructor; intros; eauto 4 with itree; now apply H].
   Qed.
 
-  Definition pi_secure_eqit_mon b1 b2 l := Build_mon (pi_secure_eqitF_mono b1 b2 l).
+  Definition pi_secure_eqit_mon l := Build_mon (pi_secure_eqitF_mono l).
 
-  Definition pi_eqit_secure b1 b2 l := gfp (pi_secure_eqit_mon b1 b2 l).
+  Definition pi_eqit_secure l := gfp (pi_secure_eqit_mon l).
 
 End SecureProgInsens.
 
@@ -94,7 +95,7 @@ Ltac contra_size :=
 #[local] Ltac taur := apply pisecEqTauR; [auto|].
 
 Lemma eqit_secure_imp_pi_eqit_scure b1 b2 E R1 R2 RR Label priv l : forall (t1 : itree E R1) (t2 : itree E R2),
-    eqit_secure Label priv RR b1 b2 l t1 t2 -> pi_eqit_secure Label priv RR b1 b2 l t1 t2.
+    eqit_secure Label priv RR b1 b2 l t1 t2 -> pi_eqit_secure b1 b2 Label priv RR l t1 t2.
 Proof.
   icoinduction c CIH. intros t1 t2 Hps. step in Hps.
   hinduction Hps before c; intros.
@@ -116,7 +117,7 @@ Qed.
 
 
 Lemma pi_eqit_secure_sym b1 b2 E R1 R2 RR Label priv l : forall (t1 : itree E R1) (t2 : itree E R2),
-    pi_eqit_secure Label priv RR b1 b2 l t1 t2 -> pi_eqit_secure Label priv (flip RR) b2 b1 l t2 t1.
+    pi_eqit_secure b1 b2 Label priv RR l t1 t2 -> pi_eqit_secure b2 b1 Label priv (flip RR) l t2 t1.
 Proof.
   icoinduction c CIH. intros t1 t2 Hsec. step in Hsec.
   hinduction Hsec before c; intros; eauto 4 with itree;
@@ -125,10 +126,10 @@ Proof.
 Qed.
 
 
-Lemma pi_secure_eqit_mono : forall E (b1 b2 b3 b4 : bool) R1 R2 RR1 RR2 Label priv l
+Lemma pi_secure_eqit_mono : forall (b1 b2 b3 b4 : bool) E R1 R2 RR1 RR2 Label priv l
       (t1 : itree E R1) (t2 : itree E R2),
     (b1 -> b3) -> (b2 -> b4) -> (RR1 <= RR2) ->
-    pi_eqit_secure Label priv RR1 b1 b2 l t1 t2 -> pi_eqit_secure Label priv RR2 b3 b4 l t1 t2.
+    pi_eqit_secure b1 b2 Label priv RR1 l t1 t2 -> pi_eqit_secure b3 b4 Label priv RR2 l t1 t2.
 Proof.
   intros. generalize dependent t2. revert t1. coinduction c CIH.
   intros t1 t2 Ht12. icbn.
@@ -142,25 +143,25 @@ Qed.
 
 
 Lemma pi_eqit_secure_spin b E R1 R2 (RR : R1 -> R2 -> Prop) Label priv l : forall (t1 : itree E R1),
-    pi_eqit_secure Label priv RR b true l t1 (ITree.spin).
+    pi_eqit_secure b true Label priv RR l t1 (ITree.spin).
 Proof.
   icoinduction c CIH. intros. cbn. constructor; auto.
 Qed.
 
 Lemma pi_eqit_secure_private_halt b E R1 R2 (RR : R1 -> R2 -> Prop) Label priv l A (e : E A) k:
   empty A -> ~ leq (priv A e) l -> forall (t1 : itree E R1),
-    pi_eqit_secure Label priv RR b true l t1 (Vis e k).
+    pi_eqit_secure b true Label priv RR l t1 (Vis e k).
 Proof.
   intros HA Hleq t1. step. cbn. unpriv_pi. inv HA; contradiction.
 Qed.
 
 Lemma pi_eqit_secure_mixed_trans_aux1:
-  forall (E : Type -> Type) (R1 : Type) (b2 : bool) (R2 : Type) (RR1 : R1 -> R2 -> Prop)
+  forall (b2 : bool) (E : Type -> Type) (R1 : Type) (R2 : Type) (RR1 : R1 -> R2 -> Prop)
     (Label : Preorder) (priv : forall A : Type, E A -> L) (l : L) t1 t2,
-    pi_eqit_secure Label priv RR1 true b2 l t1 (Tau t2)  ->
-    pi_eqit_secure Label priv RR1 true b2 l t1 t2.
+    pi_eqit_secure true b2 Label priv RR1 l t1 (Tau t2)  ->
+    pi_eqit_secure true b2 Label priv RR1 l t1 t2.
 Proof.
-  intros E R1 b2 R2 RR1 Label priv l. coinduction c CIH.
+  intros b2 E R1 R2 RR1 Label priv l. coinduction c CIH.
   intros t1 t2 Htau. step in Htau.
   icbn. cbn in *.
   inv Htau; eauto 4 with itree.
@@ -173,8 +174,8 @@ Qed.
 
 Lemma pi_eqit_secure_mixed_trans b1 b2 E R1 R2 R3 (RR1 : R1 -> R2 -> Prop) (RR2 : R2 -> R3 -> Prop)
       Label priv l : forall (t1 : itree E R1) t2 t3,
-    pi_eqit_secure Label priv RR1 b1 b2 l t1 t2 -> eqit RR2 b1 b2 t2 t3 ->
-    pi_eqit_secure Label priv (rcompose RR1 RR2) b1 b2 l t1 t3.
+    pi_eqit_secure b1 b2 Label priv RR1 l t1 t2 -> eqit b1 b2 RR2 t2 t3 ->
+    pi_eqit_secure b1 b2 Label priv (rcompose RR1 RR2) l t1 t3.
 Proof.
   coinduction c CIH. intros t1 t2 t3 Hsec Heq.
   step in Heq. step in Hsec. icbn. cbn in *.
@@ -205,8 +206,8 @@ Qed.
 Lemma pi_eqit_secure_RR_imp b1 b2 E R1 R2 (RR1 : R1 -> R2 -> Prop ) (RR2 : R1 -> R2 -> Prop)
       Label priv l : (forall r1 r2, RR1 r1 r2 -> RR2 r1 r2) ->
                      forall (t1 : itree E R1) (t2 : itree E R2),
-      pi_eqit_secure Label priv RR1 b1 b2 l t1 t2 ->
-      pi_eqit_secure Label priv RR2 b1 b2 l t1 t2.
+      pi_eqit_secure b1 b2 Label priv RR1 l t1 t2 ->
+      pi_eqit_secure b1 b2 Label priv RR2 l t1 t2.
 Proof.
   intros Himp.
   icoinduction c CIH. intros t1 t2 Ht12. step in Ht12.
@@ -218,19 +219,19 @@ Qed.
 
 Ltac inv_eq_itree := 
   repeat match goal with 
-  | [ H : eqitF _ false false _ (RetF _) _ |- _ ]   => inv H; try discriminate
-  | [ H : eqitF _ false false _ _ (RetF _) |- _ ]   => inv H; try discriminate
-  | [ H : eqitF _ false false _ (TauF _) _ |- _ ]   => inv H; try discriminate
-  | [ H : eqitF _ false false _ _ (TauF _) |- _ ]   => inv H; try discriminate
-  | [ H : eqitF _ false false _ (VisF _ _) _ |- _ ] => inv H; try discriminate
-  | [ H : eqitF _ false false _ _ (VisF _ _) |- _ ] => inv H; try discriminate
+  | [ H : eqitF false false _ _ (RetF _) _ |- _ ]   => inv H; try discriminate
+  | [ H : eqitF false false _ _ _ (RetF _) |- _ ]   => inv H; try discriminate
+  | [ H : eqitF false false _ _ (TauF _) _ |- _ ]   => inv H; try discriminate
+  | [ H : eqitF false false _ _ _ (TauF _) |- _ ]   => inv H; try discriminate
+  | [ H : eqitF false false _ _ (VisF _ _) _ |- _ ] => inv H; try discriminate
+  | [ H : eqitF false false _ _ _ (VisF _ _) |- _ ] => inv H; try discriminate
   end. 
 
 #[local] Ltac taul ::= eapply pisecEqTauL; [auto|].
 #[local] Ltac taur ::= eapply pisecEqTauR; [auto|].
 
 (* #[global] Instance pi_eqit_secure_proper_secureChain {E R1 R2}  Label priv (RR : R1 -> R2 -> Prop) l
-  (c : Chain (pi_secure_eqit_mon Label priv RR true true l)) :
+  (c : Chain (pi_secure_eqit_mon true true Label priv RR l)) :
   Proper (euttge (E := E) eq ==> euttge eq ==> flip impl) (elem c).
 Proof with eauto with itree. 
    unfold Proper, respectful, flip, impl.
@@ -335,8 +336,8 @@ Proof with eauto with itree.
     + 
 Qed.  *)
 
-#[global] Instance pi_eqit_secure_proper_secureChain {E R1 R2} b1 b2 Label priv (RR : R1 -> R2 -> Prop) l
-  (c : Chain (pi_secure_eqit_mon Label priv RR b1 b2 l)) :
+#[global] Instance pi_eqit_secure_proper_secureChain b1 b2 {E R1 R2} Label priv (RR : R1 -> R2 -> Prop) l
+  (c : Chain (pi_secure_eqit_mon b1 b2 Label priv RR l)) :
   Proper (eq_itree (E := E) eq ==> eq_itree eq ==> flip impl) (elem c).
 Proof.
   do 5 red. tower induction. intros CIH t1 t2 H12 t3 t4 H34 Hpi.
@@ -355,17 +356,17 @@ Proof.
 Qed. 
 
 
-#[global] Instance pi_eqit_secure_eq_itree_proper {E} {Label priv l} {R1 R2 : Type} {RS : R1 -> R2 -> Prop} (b1 b2 : bool) :
+#[global] Instance pi_eqit_secure_eq_itree_proper (b1 b2 : bool) {E} {Label priv l} {R1 R2 : Type} {RS : R1 -> R2 -> Prop} :
    Proper (@eq_itree E R1 R1 eq ==> eq_itree eq ==> flip impl)
-          (pi_eqit_secure Label priv RS b1 b2 l).
+          (pi_eqit_secure b1 b2 Label priv RS l).
 Proof.
   eapply pi_eqit_secure_proper_secureChain with
-    (c := chain_gfp (pi_secure_eqit_mon Label priv RS b1 b2 l)).
+    (c := chain_gfp (pi_secure_eqit_mon b1 b2 Label priv RS l)).
 Qed.
 
-Global Instance pi_eqit_secure_eutt_proper {E} {Label priv l} {R1 R2 : Type} {RS : R1 -> R2 -> Prop} (b1 b2 : bool) :
+Global Instance pi_eqit_secure_eutt_proper (b1 b2 : bool) {E} {Label priv l} {R1 R2 : Type} {RS : R1 -> R2 -> Prop} :
    Proper (@eutt E R1 R1 eq ==> eutt eq ==> flip impl)
-          (pi_eqit_secure Label priv RS true true l).
+          (pi_eqit_secure true true Label priv RS l).
 Proof.
   intros t1 t2 Ht12 t3 t4 Ht34. intros Hsec.
   apply pi_eqit_secure_RR_imp with (RR1 := rcompose RS eq).
@@ -380,17 +381,17 @@ Proof.
 Qed.
 
 
-Lemma pi_eqit_secure_ret E Label priv l b1 b2 R1 R2 (RR : R1 -> R2 -> Prop) r1 r2 :
-  RR r1 r2 -> @pi_eqit_secure E R1 R2 Label priv RR b1 b2 l (Ret r1) (Ret r2).
+Lemma pi_eqit_secure_ret b1 b2 E Label priv l R1 R2 (RR : R1 -> R2 -> Prop) r1 r2 :
+  RR r1 r2 -> @pi_eqit_secure b1 b2 E R1 R2 Label priv RR l (Ret r1) (Ret r2).
 Proof.
   intros; step; constructor; auto.
 Qed.
 
-Lemma pi_eqit_secure_bind E Label priv l b1 b2 R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop) k1 k2 :
+Lemma pi_eqit_secure_bind b1 b2 E Label priv l R1 R2 S1 S2 (RR : R1 -> R2 -> Prop) (RS : S1 -> S2 -> Prop) k1 k2 :
   forall (t1 : itree E R1) (t2 : itree E R2)
-  (c : Chain (pi_secure_eqit_mon Label priv RS b1 b2 l)),
+  (c : Chain (pi_secure_eqit_mon b1 b2 Label priv RS l)),
     (forall (r1 : R1) (r2 : R2), RR r1 r2 -> elem c (k1 r1) (k2 r2) ) ->
-    pi_eqit_secure Label priv RR b1 b2 l t1 t2 ->
+    pi_eqit_secure b1 b2 Label priv RR l t1 t2 ->
     elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
   #[local] Ltac by_coinduction CIH := eapply CIH; intros; 
@@ -422,14 +423,14 @@ Proof.
 Qed.
 
 Lemma pi_eqit_secure_iter_bind_aux:
-  forall (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
-    (RB : B1 -> B2 -> Prop) (b1 b2 : bool) (Label : Preorder)
+  forall (b1 b2 : bool) (E : Type -> Type) (B2 B1 A1 A2 : Type) (RA : A1 -> A2 -> Prop)
+    (RB : B1 -> B2 -> Prop) (Label : Preorder)
     (priv : forall A : Type, E A -> L) (l : L) (body1 : A1 -> itree E (A1 + B1))
     (body2 : A2 -> itree E (A2 + B2))
-    (c : Chain (pi_secure_eqit_mon Label priv RB b1 b2 l)),
+    (c : Chain (pi_secure_eqit_mon b1 b2 Label priv RB l)),
     (forall (a1 : A1) (a2 : A2), RA a1 a2 -> elem c (ITree.iter body1 a1) (ITree.iter body2 a2)) ->
     forall (t1 : itree E (A1 + B1)) (t2 : itree E (A2 + B2)),
-      pi_eqit_secure Label priv (HeterogeneousRelations.sum_rel RA RB) b1 b2 l t1 t2 ->
+      pi_eqit_secure b1 b2 Label priv (HeterogeneousRelations.sum_rel RA RB) l t1 t2 ->
       elem c
              (ITree.bind t1
                          (fun lr : A1 + B1 =>
@@ -444,7 +445,7 @@ Lemma pi_eqit_secure_iter_bind_aux:
                             | inr r0 => Ret r0
                             end)).
 Proof.
-  intros E B2 B1 A1 A2 RA RB b1 b2 Label priv l body1 body2 c. 
+  intros b1 b2 E B2 B1 A1 A2 RA RB Label priv l body1 body2 c.
   tower induction. intros CIH Hbody t1 t2 Ht12. step in Ht12. 
   icbn. genobs t1 ot1. genobs t2 ot2.
   hinduction Ht12 before E; intros. 
@@ -465,12 +466,12 @@ Proof.
 Qed. 
 
 
-Lemma secure_eqit_iter E A1 A2 B1 B2 (RA : A1 -> A2 -> Prop) (RB : B1 -> B2 -> Prop)
-                           b1 b2 Label priv l
+Lemma secure_eqit_iter b1 b2 E A1 A2 B1 B2 (RA : A1 -> A2 -> Prop) (RB : B1 -> B2 -> Prop)
+                           Label priv l
                            (body1 : A1 -> itree E (A1 + B1) ) (body2 : A2 -> itree E (A2 + B2) ):
                            forall (a1 : A1) (a2 : A2), RA a1 a2 ->
-  (forall a1 a2, RA a1 a2 -> pi_eqit_secure Label priv (HeterogeneousRelations.sum_rel RA RB) b1 b2 l (body1 a1) (body2 a2) ) ->
-    pi_eqit_secure Label priv RB b1 b2 l (ITree.iter body1 a1) (ITree.iter body2 a2).
+  (forall a1 a2, RA a1 a2 -> pi_eqit_secure b1 b2 Label priv (HeterogeneousRelations.sum_rel RA RB) l (body1 a1) (body2 a2) ) ->
+    pi_eqit_secure b1 b2 Label priv RB l (ITree.iter body1 a1) (ITree.iter body2 a2).
 Proof.
   intros. rename H0 into Hbody. generalize dependent a2. revert a1.
   icoinduction c CIH.
@@ -504,7 +505,7 @@ Proof.
     eapply pi_eqit_secure_iter_bind_aux; eauto. now simpobs_subst. 
 Qed. 
 
-Lemma secure_eqit_ret : forall (E : Type -> Type) Label priv l b1 b2 (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (r1 : R1) (r2 : R2),
+Lemma secure_eqit_ret : forall b1 b2 (E : Type -> Type) Label priv l (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (r1 : R1) (r2 : R2),
     RR r1 r2 -> @eqit_secure E R1 R2 Label priv RR b1 b2 l (Ret r1) (Ret r2).
 Proof.
   intros. step. constructor. auto.

@@ -136,7 +136,7 @@ Definition labelled_pi_bisimilar {A B : Type} (RAB : A -> B -> Prop)
  Reg +' Memory +' (IOE _)) B) :=
   forall (g_imp : map) (g_asm : memory) (regs : registers),
     labelled_equiv _ Γ l g_imp g_asm ->
-    pi_eqit_secure _ (priv_exc_io _) (product_rel labelled_sim RAB) true true l (interp_imp _ t1 g_imp ) (interp_asm t2 (regs, g_asm)).
+    pi_eqit_secure true true _ (priv_exc_io _) (product_rel labelled_sim RAB) l (interp_imp _ t1 g_imp ) (interp_asm t2 (regs, g_asm)).
 
 Lemma compile_preserves_pi_security : forall (c : stmt _),
     label_state_pi_sec_eutt _ Γ l eq  (interp_imp _ (denote_stmt _ c)) (interp_imp _ (denote_stmt _ c)) ->
@@ -157,7 +157,7 @@ Qed.
 Lemma compile_preserves_pi_ni : forall (c : stmt _),
     label_state_pi_sec_eutt _ Γ l eq  (interp_imp _ (denote_stmt _ c)) (interp_imp _ (denote_stmt _ c)) ->
     forall σ1 σ2, asm_eq σ1 σ2 ->
-             pi_eqit_secure _ (priv_exc_io _) (product_rel asm_eq eq) true true l
+             pi_eqit_secure true true _ (priv_exc_io _) (product_rel asm_eq eq) l
              (interp_asm (denote_asm (compile c) f0) σ1) ((interp_asm (denote_asm (compile c) f0)) σ2).
 Proof.
   intros c Hsecc [regs1 mem1] [regs2 mem2] Hasmeq.

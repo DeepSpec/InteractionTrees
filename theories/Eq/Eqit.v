@@ -75,7 +75,8 @@ Section eqit.
       Then the desired equivalence relation is obtained by setting
       [RR := eq] (with [R1 = R2]).
    *)
-  Context {E : Type -> Type}.
+
+  Context (b1 b2 : bool) {E : Type -> Type} {R1 R2 : Type} (RR : R1 -> R2 -> Prop).
 
   (** We also need to do some gymnastics to work around the
       two-layered definition of [itree]. We first define a
@@ -86,67 +87,70 @@ Section eqit.
       The boolean parameters [b1] and [b2] control whether we are allowed
       to skip [TauF] on the left or on the right.
    *)
-  Inductive eqitF {R1 R2 : Type} (RR : R1 -> R2 -> Prop) (b1 b2: bool) (sim : itree E R1 -> itree E R2 -> Prop) :
+  Inductive eqitF (sim : itree E R1 -> itree E R2 -> Prop) :
     itree' E R1 -> itree' E R2 -> Prop :=
   | EqRet r1 r2
        (REL: RR r1 r2):
-     eqitF RR b1 b2 sim (RetF r1) (RetF r2)
+     eqitF sim (RetF r1) (RetF r2)
   | EqTau m1 m2
         (REL: sim m1 m2):
-      eqitF RR b1 b2 sim (TauF m1) (TauF m2)
+      eqitF sim (TauF m1) (TauF m2)
   | EqVis {u} (e : E u) k1 k2
         (REL: forall v, sim (k1 v) (k2 v) : Prop):
-      eqitF RR b1 b2 sim (VisF e k1) (VisF e k2)
+      eqitF sim (VisF e k1) (VisF e k2)
   | EqTauL t1 ot2
         (CHECK: b1)
-        (REL: eqitF RR b1 b2 sim (observe t1) ot2):
-      eqitF RR b1 b2 sim (TauF t1) ot2
+        (REL: eqitF sim (observe t1) ot2):
+      eqitF sim (TauF t1) ot2
   | EqTauR ot1 t2
         (CHECK: b2)
-        (REL: eqitF RR b1 b2 sim ot1 (observe t2)):
-      eqitF RR b1 b2 sim ot1 (TauF t2)
+        (REL: eqitF sim ot1 (observe t2)):
+      eqitF sim ot1 (TauF t2)
   .
   Hint Constructors eqitF : itree.
 
   (* The endofunction [eqit_]. *)
-  Definition eqit_ {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2
-    (sim : itree E R1 -> itree E R2 -> Prop) :
+  Definition eqit_ (sim : itree E R1 -> itree E R2 -> Prop) :
     itree E R1 -> itree E R2 -> Prop :=
-    fun t1 t2 => eqitF RR b1 b2 sim (observe t1) (observe t2).
+    fun t1 t2 => eqitF sim (observe t1) (observe t2).
   Hint Unfold eqit_ : itree.
   (** [eqitF] and [eqit_] are both monotone. *)
 
   (* [eqit_] is monotone. *)
-  Lemma eqitF_mono {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 : Proper (leq ==> leq) (eqit_ RR b1 b2).
+  Lemma eqitF_mono : Proper (leq ==> leq) eqit_.
   Proof. monauto. Qed. 
 
   (* [eqit_] packaged with its proof of monotonicity. *)
-  Definition eqit_mon {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 : mon (itree E R1 -> itree E R2 -> Prop) :=
-    {| body := eqit_ RR b1 b2 ; Hbody := eqitF_mono RR b1 b2 |}.
+  Definition eqit_mon : mon (itree E R1 -> itree E R2 -> Prop) :=
+    {| body := eqit_ ; Hbody := eqitF_mono |}.
 
   (* Generic bisimilarity on itrees. *)
-  Definition eqit {R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 : itree E R1 -> itree E R2 -> Prop :=
-    gfp (eqit_mon RR b1 b2).
-
-  (** Strong bisimilarity: the two trees produce exactly the same constructors.
-    [eq_itree] does not imply [eq] constructively, but that axiom can be admitted
-    (see [EqAxiom.v]). *)
-  Definition eq_itree {R1 R2} (RR : R1 -> R2 -> Prop) := eqit RR false false.
-
-  (** Weak bisimilarity, or "equivalence up to taus":
-    the two trees produce the same constructors up to ignoring taus.*)
-  Definition eutt {R1 R2} (RR : R1 -> R2 -> Prop) := eqit RR true true.
-
-  (** Left-weak bisimilarity: the two trees produce the same constructors
-    up to ignoring taus on the left. Taus on the right must be matched
-    with taus on the left. This is a preorder relation: the left term
-    has "more taus" than the right term (hence "ge" for "Greater or Equal").  *)
-  Definition euttge {R1 R2} (RR : R1 -> R2 -> Prop) := eqit RR true false.
+  Definition eqit : itree E R1 -> itree E R2 -> Prop :=
+    gfp eqit_mon.
 
 End eqit.
-Arguments eqit_ {E R1 R2} RR b1 b2 sim t1 t2/.
-Arguments eqit {E R1 R2} RR b1 b2 _ _.
-Arguments eqit_mon {E R1 R2} RR b1 b2.
+
+Arguments eqit_ b1 b2 {E} {R1 R2} RR sim t1 t2/.
+Arguments eqit b1 b2 {E} {R1 R2} RR _ _.
+Arguments eqit_mon b1 b2 {E} {R1 R2} RR.
+
+(** Strong bisimilarity: the two trees produce exactly the same constructors.
+  [eq_itree] does not imply [eq] constructively, but that axiom can be admitted
+  (see [EqAxiom.v]). *)
+Definition eq_itree {E : Type -> Type} {R1 R2} (RR : R1 -> R2 -> Prop) : itree E R1 -> itree E R2 -> Prop :=
+  eqit false false RR.
+
+(** Weak bisimilarity, or "equivalence up to taus":
+  the two trees produce the same constructors up to ignoring taus.*)
+Definition eutt {E : Type -> Type} {R1 R2} (RR : R1 -> R2 -> Prop) : itree E R1 -> itree E R2 -> Prop :=
+  eqit true true RR.
+
+(** Left-weak bisimilarity: the two trees produce the same constructors
+  up to ignoring taus on the left. Taus on the right must be matched
+  with taus on the left. This is a preorder relation: the left term
+  has "more taus" than the right term (hence "ge" for "Greater or Equal").  *)
+Definition euttge {E : Type -> Type} {R1 R2} (RR : R1 -> R2 -> Prop) : itree E R1 -> itree E R2 -> Prop :=
+  eqit true false RR.
 
 (** Notation of [eqit] and [eqitF]. You can write
     [≅] using [[\cong]]
@@ -160,47 +164,47 @@ Arguments eqit_mon {E R1 R2} RR b1 b2.
     Infix "≅⟨ R ⟩"   := (eq_itree R) (at level 70) : type_scope.
     Infix "≅"   := (eq_itree eq) (at level 70) : type_scope.
     (* b (gfp) *)
-    Infix "{≅⟨ R ⟩}" := (eqitF R false false (eq_itree _)) (at level 70) : type_scope.
-    Infix "{≅}" := (eqitF eq false false (eq_itree _)) (at level 70, only parsing) : type_scope.
+    Infix "{≅⟨ R ⟩}" := (eqitF false false R (eq_itree _)) (at level 70) : type_scope.
+    Infix "{≅}" := (eqitF false false eq (eq_itree _)) (at level 70, only parsing) : type_scope.
     (* b (elem) *)
-    Infix "{[≅⟨ R ⟩]}" := (eqitF R false false (elem _)) (at level 70) : type_scope.
-    Infix "{[≅]}" := (eqitF eq false false (elem _)) (at level 70, only parsing) : type_scope.
+    Infix "{[≅⟨ R ⟩]}" := (eqitF false false R (elem _)) (at level 70) : type_scope.
+    Infix "{[≅]}" := (eqitF false false eq (elem _)) (at level 70, only parsing) : type_scope.
     (* elem *)
-    Infix "[≅⟨ R ⟩]" := (@elem _ _ (eqit_mon R false false) _) (at level 70) : type_scope.
-    Infix "[≅]" := (@elem _ _ (eqit_mon eq false false) _) (at level 70) : type_scope.
+    Infix "[≅⟨ R ⟩]" := (@elem _ _ (eqit_mon false false R) _) (at level 70) : type_scope.
+    Infix "[≅]" := (@elem _ _ (eqit_mon false false eq) _) (at level 70) : type_scope.
 
     (* eutt and relative functions *)
     (* gfp *)
     Infix "≈⟨ R ⟩" := (eutt R) (at level 70) : type_scope.
     Infix "≈" := (eutt eq) (at level 70) : type_scope.
     (* b (gfp) *)
-    Infix "{≈⟨ R ⟩}" := (eqitF R true true (eutt _)) (at level 70) : type_scope.
-    Infix "{≈}" := (eqitF eq true true (eutt _)) (at level 70, only parsing) : type_scope.
+    Infix "{≈⟨ R ⟩}" := (eqitF true true R (eutt _)) (at level 70) : type_scope.
+    Infix "{≈}" := (eqitF true true eq (eutt _)) (at level 70, only parsing) : type_scope.
     (* b (elem) *)
-    Infix "{[≈⟨ R ⟩]}" := (eqitF R true true (elem _)) (at level 70) : type_scope.
-    Infix "{[≈]}" := (eqitF eq true true (elem _)) (at level 70, only parsing) : type_scope.
+    Infix "{[≈⟨ R ⟩]}" := (eqitF true true R (elem _)) (at level 70) : type_scope.
+    Infix "{[≈]}" := (eqitF true true eq (elem _)) (at level 70, only parsing) : type_scope.
     (* elem *)
-    Infix "[≈⟨ R ⟩]" := (@elem _ _ (eqit_mon R true true) _) (at level 70) : type_scope.
-    Infix "[≈]" := (@elem _ _ (eqit_mon eq true true) _) (at level 70) : type_scope.
+    Infix "[≈⟨ R ⟩]" := (@elem _ _ (eqit_mon true true R) _) (at level 70) : type_scope.
+    Infix "[≈]" := (@elem _ _ (eqit_mon true true eq) _) (at level 70) : type_scope.
 
     (* euttge and relative functions *)
     (* gfp *)
     Infix "≳⟨ R ⟩" := (euttge R) (at level 70) : type_scope.
     Infix "≳"   := (euttge eq) (at level 70) : type_scope.
     (* b (gfp) *)
-    Infix "{≳⟨ R ⟩}" := (eqitF R true false (euttge _)) (at level 70) : type_scope.
-    Infix "{≳}" := (eqitF eq true false (euttge _)) (at level 70, only parsing) : type_scope.
+    Infix "{≳⟨ R ⟩}" := (eqitF true false R (euttge _)) (at level 70) : type_scope.
+    Infix "{≳}" := (eqitF true false eq (euttge _)) (at level 70, only parsing) : type_scope.
     (* b (elem) *)
-    Infix "{[≳⟨ R ⟩]}" := (eqitF R true false (elem _)) (at level 70) : type_scope.
-    Infix "{[≳]}" := (eqitF eq true false (elem _)) (at level 70, only parsing) : type_scope.
+    Infix "{[≳⟨ R ⟩]}" := (eqitF true false R (elem _)) (at level 70) : type_scope.
+    Infix "{[≳]}" := (eqitF true false eq (elem _)) (at level 70, only parsing) : type_scope.
     (* elem *)
-    Infix "[≳⟨ R ⟩]" := (@elem _ _ (eqit_mon R true false) _) (at level 70) : type_scope.
-    Infix "[≳]" := (@elem _ _ (eqit_mon eq true false) _) (at level 70) : type_scope.
+    Infix "[≳⟨ R ⟩]" := (@elem _ _ (eqit_mon true false R) _) (at level 70) : type_scope.
+    Infix "[≳]" := (@elem _ _ (eqit_mon true false eq) _) (at level 70) : type_scope.
 
     (* chains *)
-    Notation euttChain RR := (Chain (eqit_mon RR true true)).
-    Notation euttgeChain RR := (Chain (eqit_mon RR true false)).
-    Notation eq_itreeChain RR := (Chain (eqit_mon RR false false)).
+    Notation euttChain RR := (Chain (eqit_mon true true RR)).
+    Notation euttgeChain RR := (Chain (eqit_mon true false RR)).
+    Notation eq_itreeChain RR := (Chain (eqit_mon false false RR)).
     
     (* makes [observe] a bit nicer to look at *)
     Notation "⊙ x" := (observe x) (only printing, at level 10).
@@ -236,8 +240,8 @@ Ltac icbn_in h := repeat red in h.
 (* Typically, you will not invoke these tactics manually. *)
 Ltac refold :=
   repeat match goal with
-  | |- context[gfp (@eqit_mon ?E ?R1 ?R2 ?RR ?b1 ?b2)] =>
-      fold (@eqit E R1 R2 RR b1 b2);
+  | |- context[gfp (@eqit_mon ?b1 ?b2 ?E ?R1 ?R2 ?RR)] =>
+      fold (@eqit b1 b2 E R1 R2 RR);
       try fold (@eq_itree E _ _);
       try fold (@euttge E _ _);
       try fold (@eutt E _ _)
@@ -245,8 +249,8 @@ Ltac refold :=
 
 Ltac refold_in h :=
   match type of h with
-  | context[gfp (@eqit_mon ?E ?R1 ?R2 ?RR ?b1 ?b2)] =>
-      fold (@eqit E R1 R2 RR b1 b2) in h;
+  | context[gfp (@eqit_mon ?b1 ?b2 ?E ?R1 ?R2 ?RR)] =>
+      fold (@eqit b1 b2 E R1 R2 RR) in h;
       try fold (@eq_itree E _ _) in h;
       try fold (@euttge E _ _) in h;
       try fold (@eutt E _ _) in h
@@ -259,14 +263,14 @@ Ltac refold_in h :=
    be canonical; i.e. not to have both (observe (Ret r)) and (RetF r).
    
    *)
-Lemma eqit_to_mon_obs {E R1 R2} b1 b2 f (RR : R1 -> R2 -> Prop) t1 t2 :
-  @eqitF E R1 R2 RR b1 b2 f (observe t1) (observe t2)
-  = eqit_mon RR b1 b2 f t1 t2.
+Lemma eqit_to_mon_obs b1 b2 {E} {R1 R2} f (RR : R1 -> R2 -> Prop) t1 t2 :
+  @eqitF b1 b2 E R1 R2 RR f (observe t1) (observe t2)
+  = eqit_mon b1 b2 RR f t1 t2.
 Proof. reflexivity. Qed.
 
-Lemma eqit_to_mon_go {E R1 R2} b1 b2 f (RR : R1 -> R2 -> Prop) x y :
-  @eqitF E R1 R2 RR b1 b2 f x y
-  = eqit_mon RR b1 b2 f (go x) (go y).
+Lemma eqit_to_mon_go b1 b2 {E} {R1 R2} f (RR : R1 -> R2 -> Prop) x y :
+  @eqitF b1 b2 E R1 R2 RR f x y
+  = eqit_mon b1 b2 RR f (go x) (go y).
 Proof. reflexivity. Qed.
 
 Create HintDb to_mon_obs.
@@ -372,11 +376,11 @@ Ltac clear_old_chain := match goal with | c : ?T |- forall _ : ?T, _
 Ltac tower_induction := apply tower; [inf_closed_auto|clear_old_chain].
 Tactic Notation "tower" "induction" := tower_induction. 
 
-Lemma eqitF_inv_VisF_r {E R1 R2} (RR : R1 -> R2 -> Prop) {b1 b2 sim}
+Lemma eqitF_inv_VisF_r {b1 b2 E R1 R2} (RR : R1 -> R2 -> Prop) {sim}
   t1 X2 (e2 : E X2) (k2 : X2 -> _) :
-  eqitF RR b1 b2 sim t1 (VisF e2 k2) ->
+  eqitF b1 b2 RR sim t1 (VisF e2 k2) ->
   (exists k1, t1 = VisF e2 k1 /\ forall v, sim (k1 v) (k2 v)) \/
-    (b1 /\ exists t1', t1 = TauF t1' /\ eqitF RR b1 b2 sim (observe t1') (VisF e2 k2)).
+    (b1 /\ exists t1', t1 = TauF t1' /\ eqitF b1 b2 RR sim (observe t1') (VisF e2 k2)).
 Proof.
   refine (fun H =>
             match H in eqitF _ _ _ _ _ t2 return
@@ -392,11 +396,11 @@ Proof.
   - destruct i0; eauto.
 Qed.
 
-Lemma eqitF_inv_VisF_l {E R1 R2} (RR : R1 -> R2 -> Prop) {b1 b2 sim}
+Lemma eqitF_inv_VisF_l {b1 b2 E R1 R2} (RR : R1 -> R2 -> Prop) {sim}
     t2 X2 (e1 : E X2) (k1 : X2 -> _)
-  : eqitF RR b1 b2 sim (VisF e1 k1) t2 ->
+  : eqitF b1 b2 RR sim (VisF e1 k1) t2 ->
     (exists k2, t2 = VisF e1 k2 /\ forall v, sim (k1 v) (k2 v)) \/
-    (b2 /\ exists t2', t2 = TauF t2' /\ eqitF RR b1 b2 sim (VisF e1 k1)(observe t2')).
+    (b2 /\ exists t2', t2 = TauF t2' /\ eqitF b1 b2 RR sim (VisF e1 k1)(observe t2')).
 Proof.
   refine (fun H =>
     match H in eqitF _ _ _ _ t1 _ return
@@ -412,9 +416,9 @@ Proof.
   - destruct i; eauto.
 Qed.
 
-Lemma eqitF_inv_VisF_weak {E R1 R2} (RR : R1 -> R2 -> Prop) {b1 b2 sim}
+Lemma eqitF_inv_VisF_weak {b1 b2 E R1 R2} (RR : R1 -> R2 -> Prop) {sim}
     X1 (e1 : E X1) (k1 : X1 -> _) X2 (e2 : E X2) (k2 : X2 -> _)
-  : eqitF RR b1 b2 sim (VisF e1 k1) (VisF e2 k2) ->
+  : eqitF b1 b2 RR sim (VisF e1 k1) (VisF e2 k2) ->
     exists p : X1 = X2, eqeq E p e1 e2 /\ pweqeq sim p k1 k2.
 Proof. 
   refine (fun H =>
@@ -430,52 +434,52 @@ Proof.
   - destruct i; exact I.
 Qed.
 
-Lemma eqitF_inv_VisF {E R1 R2} (RR : R1 -> R2 -> Prop) {b1 b2 sim}
+Lemma eqitF_inv_VisF {b1 b2 E R1 R2} (RR : R1 -> R2 -> Prop) {sim}
     X (e : E X) (k1 : X -> _) (k2 : X -> _)
-  : eqitF RR b1 b2 sim (VisF e k1) (VisF e k2) ->
+  : eqitF b1 b2 RR sim (VisF e k1) (VisF e k2) ->
     forall x, sim (k1 x) (k2 x).
 Proof.
   intros H. dependent destruction H. assumption.
 Qed.
 
-Lemma eqitF_VisF_gen {E R1 R2} {RR : R1 -> R2 -> Prop} {b1 b2 sim}
+Lemma eqitF_VisF_gen {b1 b2 E R1 R2} {RR : R1 -> R2 -> Prop} {sim}
     {X1 X2} (p : X1 = X2) (e1 : E X1) (k1 : X1 -> _) (e2 : E X2) (k2 : X2 -> _)
   : eqeq E p e1 e2 -> pweqeq sim p k1 k2 ->
-    eqitF RR b1 b2 sim (VisF e1 k1) (VisF e2 k2).
+    eqitF b1 b2 RR sim (VisF e1 k1) (VisF e2 k2).
 Proof.
   destruct p; intros <-; cbn; constructor; auto.
 Qed.
 
-Lemma eqitF_flip {E R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 r:
-  flip (eqitF (flip RR) b2 b1 (flip r)) <= @eqitF E R1 R2 RR b1 b2 r.
+Lemma eqitF_flip b1 b2 {E} {R1 R2} (RR : R1 -> R2 -> Prop) r:
+  flip (eqitF b2 b1 (flip RR) (flip r)) <= @eqitF b1 b2 E R1 R2 RR r.
 Proof.
   intros!; induction H; eauto 4 with itree.
 Qed.
 
-#[global] Instance eqitF_Proper_R {E : Type -> Type} {R1 R2:Type} :
-  Proper ((@eq_rel R1 R2) ==> eq ==> eq ==> eq_rel ==> eq_rel)
-    (@eqitF E R1 R2).
+#[global] Instance eqitF_Proper_R b1 b2 {E : Type -> Type} {R1 R2:Type} :
+  Proper ((@eq_rel R1 R2) ==> eq_rel ==> eq_rel)
+    (@eqitF b1 b2 E R1 R2).
 Proof.
   intros!. subst. split; unfold subrelationH, SubRelH_binary; intros.
   all:
-  induction H0; auto with itree; econstructor; intros;
-  try (now apply H); now apply H2.
+  induction H1; auto with itree; econstructor; intros;
+  try (now apply H); now apply H0.
 Qed.
 
-#[global] Instance eqitF_Proper_R2 {E : Type -> Type} {R1 R2:Type} :
-  Proper ((@eq_rel R1 R2) ==> eq ==> eq ==> eq ==> eq ==> eq ==> iff)
-         (@eqitF E R1 R2).
+#[global] Instance eqitF_Proper_R2 b1 b2 {E : Type -> Type} {R1 R2:Type} :
+  Proper ((@eq_rel R1 R2) ==> eq ==> eq ==> eq ==> iff)
+         (@eqitF b1 b2 E R1 R2).
 Proof.
   intros!. subst. split; intros.
   all: induction H0; auto with itree;
        econstructor; now apply H.
 Qed.
 
-#[global] Instance eqit_Proper_R {E : Type -> Type} {R1 R2:Type}
-  : Proper ((@eq_rel R1 R2) ==> eq ==> eq ==> eq ==> eq ==> iff) (@eqit E R1 R2).
+#[global] Instance eqit_Proper_R b1 b2 {E : Type -> Type} {R1 R2:Type}
+  : Proper ((@eq_rel R1 R2) ==> eq ==> eq ==> iff) (@eqit b1 b2 E R1 R2).
 Proof with auto with itree.
-  intros RR RR' H b1 b1' Hb1 b2 b2' Hb2 t1 t1' Ht1 t2 t2' Ht2.
-  subst b1' b2' t1' t2'.
+  intros RR RR' H t1 t1' Ht1 t2 t2' Ht2.
+  subst t1' t2'.
   split.
   - revert t1 t2. icoinduction R CIH. intros t1 t2 H0.
     step in H0.
@@ -517,9 +521,9 @@ Qed.
    Alternatively, it would be restricted to b1 = b2.
  *)
 
-Lemma eqit_flip {E R1 R2} (RR : R1 -> R2 -> Prop) b1 b2:
+Lemma eqit_flip b1 b2 {E} {R1 R2} (RR : R1 -> R2 -> Prop):
   forall (u : itree E R1) (v : itree E R2),
-    eqit (flip RR) b2 b1 v u -> eqit RR b1 b2 u v.
+    eqit b2 b1 (flip RR) v u -> eqit b1 b2 RR u v.
 Proof.
   (* do coinduction. *)
   icoinduction c CIH. intros u v euv. 
@@ -540,11 +544,11 @@ Qed.
 
 (** [eqit] itself is monotone *)
 
-Lemma eqit_mono {E R1 R2} RR RR' (b1 b2 b1' b2': bool)
+Lemma eqit_mono (b1 b2 b1' b2': bool) {E} {R1 R2} RR RR'
       (LEb1: b1 -> b1')
       (LEb2: b2 -> b2')
       (LERR: RR <= RR'):
-  @eqit E R1 R2 RR b1 b2 <= eqit RR' b1' b2'.
+  @eqit b1 b2 E R1 R2 RR <= eqit b1' b2' RR'.
 Proof.
   intros!. 
   revert a a0 H. 
@@ -561,7 +565,6 @@ Section eqit_gen.
 
 (** *** Properties of relation transformers. *)
 
-  Context {E : Type -> Type} {R: Type} (RR : R -> R -> Prop).
 
   (** *** Order properties of the respective chains *)
 
@@ -572,22 +575,22 @@ Section eqit_gen.
 Properties of the chains specialize to the relations: the gfp is an element of the chain.
    *)
   
-#[global] Instance Reflexive_eqitF b1 b2 (sim : itree E R -> itree E R -> Prop)
-    : Reflexive RR -> Reflexive sim -> Reflexive (eqitF RR b1 b2 sim).
+#[global] Instance Reflexive_eqitF b1 b2 {E : Type -> Type} {R : Type} (RR : R -> R -> Prop) (sim : itree E R -> itree E R -> Prop)
+    : Reflexive RR -> Reflexive sim -> Reflexive (eqitF b1 b2 RR sim).
 Proof.
     red. destruct x; constructor; eauto 4 with itree.
 Qed.
 
   (* We of course exclude the asymmetric case *)
-#[global] Instance Symmetric_eqitF b (sim : itree E R -> itree E R -> Prop)
-    : Symmetric RR -> Symmetric sim -> Symmetric (eqitF RR b b sim).
+#[global] Instance Symmetric_eqitF b {E : Type -> Type} {R : Type} (RR : R -> R -> Prop) (sim : itree E R -> itree E R -> Prop)
+    : Symmetric RR -> Symmetric sim -> Symmetric (eqitF b b RR sim).
 Proof.
     red. induction 3; constructor; subst; eauto.
 Qed.
 
   (* Note the strong bisimulation assumption *)
-#[global] Instance Transitive_eqitF (sim : itree E R -> itree E R -> Prop)
-    : Transitive RR -> Transitive sim -> Transitive (eqitF RR false false sim).
+#[global] Instance Transitive_eqitF {E : Type -> Type} {R : Type} (RR : R -> R -> Prop) (sim : itree E R -> itree E R -> Prop)
+    : Transitive RR -> Transitive sim -> Transitive (eqitF false false RR sim).
 Proof.
     intros ?? t u v EQ1 EQ2.
     inv EQ1; try now (inv EQ2; eauto 4 with itree).
@@ -598,29 +601,29 @@ Qed.
 (* Prove Reflexive/Symmetric for eqit first (by coinduction),
     then derive for elem via gfp_chain. *)
 
-#[global] Instance Reflexive_eqit b1 b2 : Reflexive RR -> Reflexive (@eqit E _ _ RR b1 b2).
+#[global] Instance Reflexive_eqit b1 b2 {E : Type -> Type} {R : Type} (RR : R -> R -> Prop) : Reflexive RR -> Reflexive (@eqit b1 b2 E _ _ RR).
 Proof.
   red; intros.
   revert x. icoinduction c CIH. intro. 
   now repeat apply Reflexive_eqitF.
 Qed.
 
-#[global] Instance Symmetric_eqit b : Symmetric RR -> Symmetric (@eqit E _ _ RR b b).
+#[global] Instance Symmetric_eqit b {E : Type -> Type} {R : Type} (RR : R -> R -> Prop) : Symmetric RR -> Symmetric (@eqit b b E _ _ RR).
 Proof.
   intros Hsym x y Hxy.
   apply eqit_flip.
   eapply eqit_mono; [auto | auto | | exact Hxy]; auto. 
 Qed.
 
-#[global] Instance Reflexive_elem (b1 b2: bool) (HR : Reflexive RR)
-  {c: Chain (@eqit_mon E R R RR b1 b2)}: Reflexive (elem c).
+#[global] Instance Reflexive_elem (b1 b2: bool) {E : Type -> Type} {R : Type} (RR : R -> R -> Prop) (HR : Reflexive RR)
+  {c: Chain (@eqit_mon b1 b2 E R R RR)}: Reflexive (elem c).
 Proof.
   red; intro x.
   apply (gfp_chain c).
   reflexivity.
 Qed.
 
-Lemma inf_closed_Symmetric_at :
+Lemma inf_closed_Symmetric_at {E : Type -> Type} {R : Type} :
   inf_closed (X := itree E R -> itree E R -> Prop)
     (fun x => Symmetric x).
 Proof.
@@ -628,8 +631,8 @@ Proof.
   intros z Hz. apply HT; auto.
 Qed.
 
-#[global] Instance Symmetric_elem (b: bool) (HS : Symmetric RR)
-  {c: Chain (@eqit_mon E R R RR b b)}: Symmetric (elem c).
+#[global] Instance Symmetric_elem (b: bool) {E : Type -> Type} {R : Type} (RR : R -> R -> Prop) (HS : Symmetric RR)
+  {c: Chain (@eqit_mon b b E R R RR)}: Symmetric (elem c).
 Proof.
   revert c. apply (tower inf_closed_Symmetric_at).
   intros c Hsym. intros!. apply Symmetric_eqitF; auto.
@@ -639,26 +642,26 @@ End eqit_gen.
 
 Section eqit_inv.
 
-  Context {E : Type -> Type} {R1 R2} {RR : R1 -> R2 -> Prop} {b1 b2 : bool}.
+  Context {b1 b2 : bool} {E : Type -> Type} {R1 R2} {RR : R1 -> R2 -> Prop}.
   Context {sim : itree E R1 -> itree E R2 -> Prop}.
 
   Notation eqit__ t1_ t2_ :=
     match _observe t1_, _observe t2_ with
     | RetF r1, RetF r2 => RR r1 r2
     | VisF e1 k1, VisF e2 k2 =>
-        exists p, eqeq E p e1 e2 /\ pweqeq (eqit RR b1 b2) p k1 k2
+        exists p, eqeq E p e1 e2 /\ pweqeq (eqit b1 b2 RR) p k1 k2
     | RetF _, VisF _ _ | VisF _ _, RetF _ => False
-    | TauF t1, TauF t2 => eqit RR b1 b2 t1 t2
+    | TauF t1, TauF t2 => eqit b1 b2 RR t1 t2
     | TauF t1, _ =>
-        if b1 then eqit RR b1 b2 t1 t2_
+        if b1 then eqit b1 b2 RR t1 t2_
         else False
     | _, TauF t2 =>
-        if b2 then eqit RR b1 b2 t1_ t2
+        if b2 then eqit b1 b2 RR t1_ t2
         else False
     end.
 
   Lemma eqit_inv_Tau_l t1 t2 :
-    @eqit E R1 R2 RR b1 true (Tau t1) t2 -> eqit RR b1 true t1 t2.
+    @eqit b1 true E R1 R2 RR (Tau t1) t2 -> eqit b1 true RR t1 t2.
   Proof.
     intros * H.
     step in H.
@@ -671,7 +674,7 @@ Section eqit_inv.
   Qed. 
 
   Lemma eqit_inv_Tau_r t1 t2 :
-    @eqit E R1 R2 RR true b2 t1 (Tau t2) -> eqit RR true b2 t1 t2.
+    @eqit true b2 E R1 R2 RR t1 (Tau t2) -> eqit true b2 RR t1 t2.
   Proof.
     intros * H.
     step in H.
@@ -684,8 +687,8 @@ Section eqit_inv.
   Qed. 
 
   Lemma eqitF_inv_Tau t1 t2 :
-    @eqitF E R1 R2 RR b1 b2 (gfp (eqit_mon RR b1 b2)) (TauF t1) (TauF t2)
-    -> eqitF RR b1 b2 (gfp (eqit_mon RR b1 b2)) (observe t1) (observe t2).
+    @eqitF b1 b2 E R1 R2 RR (gfp (eqit_mon b1 b2 RR)) (TauF t1) (TauF t2)
+    -> eqitF b1 b2 RR (gfp (eqit_mon b1 b2 RR)) (observe t1) (observe t2).
   Proof.
     intros.
     remember (TauF t1) as ot1. 
@@ -704,14 +707,14 @@ Section eqit_inv.
   Qed. 
 
   Lemma eqit_inv_Tau t1 t2 :
-    @eqit E R1 R2 RR b1 b2 (Tau t1) (Tau t2) -> eqit RR b1 b2 t1 t2.
+    @eqit b1 b2 E R1 R2 RR (Tau t1) (Tau t2) -> eqit b1 b2 RR t1 t2.
   Proof.
     intros.
     step in H; step.
     now apply eqitF_inv_Tau. 
   Qed. 
 
-  Lemma eqit_inv t1 t2 : eqit RR b1 b2 t1 t2 -> eqit__ t1 t2.
+  Lemma eqit_inv t1 t2 : eqit b1 b2 RR t1 t2 -> eqit__ t1 t2.
   Proof.
     intros H; step in H.
     genobs t1 ot1; genobs t2 ot2; revert t1 t2 Heqot1 Heqot2; unfold observe, _observe.
@@ -836,18 +839,18 @@ Qed.
 #[global] Instance euttge_proper_euttChain_mon {E R1 R2}
   (RR : R1 -> R2 -> Prop) (c : euttChain RR):
   Proper ((euttge (E := E) eq) ==> (euttge eq) ==> flip impl) 
-         (eqit_mon RR true true (elem c)).
+         (eqit_mon true true RR (elem c)).
 Proof.
   eapply euttge_proper_euttChain with (c := chain_b c); eauto.  
 Qed. 
 
 (* ... and chain_gfp lifts the gfp. *)
 #[global] Instance euttge_proper_eutt  {E R1 R2}
-  (RR : R1 -> R2 -> Prop) (c : Chain (@eqit_mon E R1 R2 RR true true)):
+  (RR : R1 -> R2 -> Prop) (c : Chain (@eqit_mon true true E R1 R2 RR)):
   Proper ((euttge (E := E) eq) ==> (euttge eq) ==> flip impl)  
          (eutt RR). 
 Proof.
-  eapply euttge_proper_euttChain with (c := (chain_gfp (eqit_mon RR true true))); eauto.
+  eapply euttge_proper_euttChain with (c := (chain_gfp (eqit_mon true true RR))); eauto.
 Qed. 
 
 Lemma eq_subH_euttge {E R1 R2} (RR : R1 -> R2 -> Prop):
@@ -886,9 +889,9 @@ Proof.
   eapply euttge_proper_euttChain; eauto.
 Qed.
 
-#[global] Instance eq_proper_eqit {E R1 R2 b1 b2}
+#[global] Instance eq_proper_eqit {b1 b2 E R1 R2}
   (RR : R1 -> R2 -> Prop):
-  Proper (eq_itree (E := E) eq ==> eq_itree eq ==> iff) (eqit RR b1 b2). 
+  Proper (eq_itree (E := E) eq ==> eq_itree eq ==> iff) (eqit b1 b2 RR).
 Proof with eauto with itree. 
   split; intros; 
   revert_until RR; 
@@ -918,7 +921,7 @@ Proof with eauto with itree.
 Qed.
 
 (* [euttge_proper_euttgeChain] with [euttge eq] on BOTH arguments is FALSE.
-   Counterexample: c = chain_gfp (eqit_mon eq true false) so ̇c = euttge eq.
+   Counterexample: c = chain_gfp (eqit_mon true false eq) so ̇c = euttge eq.
    Take x = x' = Ret tt, y = Tau (Ret tt), y' = Ret tt.
    Then euttge eq (Ret tt) (Ret tt) ✓, euttge eq (Tau (Ret tt)) (Ret tt) ✓ (EqTauL),
    and ̇c (Ret tt) (Ret tt) = euttge eq (Ret tt) (Ret tt) ✓,
@@ -1060,12 +1063,12 @@ Proof.
 Qed.
 
 (* Transitivity of eqit *)
-Lemma eqit_trans {E R1 R2 R3} (RR1: R1->R2->Prop) (RR2: R2->R3->Prop) b1 b2 t1 t2 t3
-      (INL: eqit RR1 b1 b2 t1 t2)
-      (INR: eqit RR2 b1 b2 t2 t3):
-  @eqit E _ _ (rcompose RR1 RR2) b1 b2 t1 t3.
+Lemma eqit_trans b1 b2 {E} {R1 R2 R3} (RR1: R1->R2->Prop) (RR2: R2->R3->Prop) t1 t2 t3
+      (INL: eqit b1 b2 RR1 t1 t2)
+      (INR: eqit b1 b2 RR2 t2 t3):
+  @eqit b1 b2 E _ _ (rcompose RR1 RR2) t1 t3.
 Proof.
-  unfold eqit. revert_until b2.  
+  unfold eqit. revert_until RR2.
   (* we'll need the coinductive reasoning later: elements of the chain 
   are transitive w.r.t. eqit. *)
   icoinduction c CIH. intros. 
@@ -1116,32 +1119,32 @@ Proof.
     + taur. eapply IHINR; eauto. 
 Qed.
 
-Arguments eqit_trans {E R1 R2 R3} [RR1 RR2 b1 b2 t1 t2 t3].
+Arguments eqit_trans [b1 b2] {E} {R1 R2 R3} [RR1 RR2 t1 t2 t3].
 (* We can now package the instances for the top level relations:
    two equivalences and a preorder as expected.
  *)
-#[global] Instance Transitive_eqit {E : Type -> Type} {R: Type} (RR : R -> R -> Prop) (b1 b2: bool):
-  Transitive RR -> Transitive (@eqit E _ _ RR b1 b2).
+#[global] Instance Transitive_eqit (b1 b2: bool) {E : Type -> Type} {R: Type} (RR : R -> R -> Prop):
+  Transitive RR -> Transitive (@eqit b1 b2 E _ _ RR).
 Proof.
   red; intros. assert (TRANS := trans_rcompose RR). 
   eapply eqit_mono, eqit_trans; eauto.
   intros!. now apply TRANS.
 Qed.
 
-#[global] Instance Transitive_eqit_eq {E : Type -> Type} {R: Type} (b1 b2: bool):
-  Transitive (@eqit E R R eq b1 b2).
+#[global] Instance Transitive_eqit_eq (b1 b2: bool) {E : Type -> Type} {R: Type}:
+  Transitive (@eqit b1 b2 E R R eq).
 Proof.
   apply Transitive_eqit. intros!; subst; eauto.
 Qed.
 
-#[global] Instance Equivalence_eqit {E : Type -> Type} {R: Type} (RR : R -> R -> Prop) (b: bool):
-  Equivalence RR -> Equivalence (@eqit E R R RR b b).
+#[global] Instance Equivalence_eqit (b: bool) {E : Type -> Type} {R: Type} (RR : R -> R -> Prop):
+  Equivalence RR -> Equivalence (@eqit b b E R R RR).
 Proof.
   constructor; try typeclasses eauto.
 Qed.
 
-#[global] Instance Equivalence_eqit_eq {E : Type -> Type} {R: Type} (b: bool):
-  Equivalence (@eqit E R R eq false false).
+#[global] Instance Equivalence_eqit_eq (b: bool) {E : Type -> Type} {R: Type}:
+  Equivalence (@eqit false false E R R eq).
 Proof.
   constructor; try typeclasses eauto.
 Qed.
@@ -1154,7 +1157,7 @@ Qed.
 
 
 #[global] Instance Transitive_elem {E R RR} (HT : Transitive RR)
-  {c: Chain (@eqit_mon E R R RR false false)}: Transitive (elem c).
+  {c: Chain (@eqit_mon false false E R R RR)}: Transitive (elem c).
 Proof.
   assert (Hinf : inf_closed (X := itree E R -> itree E R -> Prop)
     (fun x => Transitive x)).
@@ -1164,7 +1167,7 @@ Proof.
 Qed.
 
 #[global] Instance Equivalence_elem {E R RR} (HT : Equivalence RR)
-  {c: Chain (@eqit_mon E R R RR false false)}: Equivalence (elem c).
+  {c: Chain (@eqit_mon false false E R R RR)}: Equivalence (elem c).
 Proof.
   constructor; typeclasses eauto.
 Qed.  
@@ -1309,7 +1312,7 @@ Qed.
     rewrite EQ2.
     apply eqit_flip in EQ2'.
     rewrite EQ2 in EQ2'.
-    eapply (eqit_mono RR RR false false); eauto. 
+    eapply (eqit_mono false false _ _ RR RR); eauto.
      (* TO FIX: only going through subrelation is insuficient *)
 Qed. 
 
@@ -1328,18 +1331,15 @@ Section eqit_eq.
 
 (** *** Properties of relation transformers. *)
 
-Context {E : Type -> Type} {R : Type}.
 
-#[local] Notation eqit := (fun b1 b2 => @eqit E R R eq b1 b2).
-
-#[global] Instance Reflexive_eqitF_eq b1 b2 (sim : itree E R -> itree E R -> Prop)
-: Reflexive sim -> Reflexive (eqitF eq b1 b2 sim).
+#[global] Instance Reflexive_eqitF_eq b1 b2 {E : Type -> Type} {R : Type} (sim : itree E R -> itree E R -> Prop)
+: Reflexive sim -> Reflexive (eqitF b1 b2 eq sim).
 Proof.
   apply Reflexive_eqitF; eauto.
 Qed.
 
-#[global] Instance Symmetric_eqitF_eq b (sim : itree E R -> itree E R -> Prop)
-: Symmetric sim -> Symmetric (eqitF eq b b sim).
+#[global] Instance Symmetric_eqitF_eq b {E : Type -> Type} {R : Type} (sim : itree E R -> itree E R -> Prop)
+: Symmetric sim -> Symmetric (eqitF b b eq sim).
 Proof.
   apply Symmetric_eqitF; eauto. 
 Qed.
@@ -1347,43 +1347,43 @@ Qed.
 
 (** *** [eqit] is an equivalence relation *)
 
-#[global] Instance Reflexive_eqit_eq b1 b2 : Reflexive (eqit b1 b2).
+#[global] Instance Reflexive_eqit_eq b1 b2 {E : Type -> Type} {R : Type} : Reflexive (@eqit b1 b2 E R R eq).
 Proof.
   apply Reflexive_eqit; eauto.
 Qed.
 
-#[global] Instance Symmetric_eqit_eq b : Symmetric (eqit b b).
+#[global] Instance Symmetric_eqit_eq b {E : Type -> Type} {R : Type} : Symmetric (@eqit b b E R R eq).
 Proof.
   apply Symmetric_eqit; eauto.
 Qed.
 
 (** *** Congruence properties *)
-#[global] Instance eqit_observe b1 b2:
-  Proper (eqit b1 b2 ==> going (eqit b1 b2)) (@observe E R).
+#[global] Instance eqit_observe b1 b2 {E : Type -> Type} {R : Type}:
+  Proper (eqit b1 b2 eq ==> going (eqit b1 b2 eq)) (@observe E R).
 Proof.
   constructor; step in H; step; auto with itree.  
 Qed. 
 
-#[global] Instance eqit_tauF b1 b2:
-  Proper (eqit b1 b2 ==> going (eqit b1 b2)) (@TauF E R _).
+#[global] Instance eqit_tauF b1 b2 {E : Type -> Type} {R : Type}:
+  Proper (eqit b1 b2 eq ==> going (eqit b1 b2 eq)) (@TauF E R _).
 Proof.
   constructor; step. econstructor. eauto.
 Qed.
 
-#[global] Instance eqit_VisF b1 b2 {u} (e: E u) :
-  Proper (pointwise_relation _ (eqit b1 b2) ==> going (eqit b1 b2)) (VisF e).
+#[global] Instance eqit_VisF b1 b2 {E : Type -> Type} {R : Type} {u} (e: E u) :
+  Proper (pointwise_relation _ (eqit b1 b2 eq) ==> going (eqit b1 b2 eq)) (@VisF E R _ u e).
 Proof.
   constructor; red in H. step; econstructor; auto with itree.
 Qed.
 
-#[global] Instance observing_sub_eqit l r :
-  subrelation (observing eq) (eqit l r).
+#[global] Instance observing_sub_eqit l r {E : Type -> Type} {R : Type} :
+  subrelation (@observing E R R eq) (eqit l r eq).
 Proof.
   repeat red; intros.
   step. rewrite (observing_observe H). apply Reflexive_eqitF; eauto.
 Qed.
 
-#[global] Instance observing_sub_elem b1 b2 (c : Chain (eqit_mon (@eq R) b1 b2)) (l r : itree E R) :
+#[global] Instance observing_sub_elem b1 b2 {E : Type -> Type} {R : Type} (c : Chain (eqit_mon b1 b2 (@eq R))) (l r : itree E R) :
   subrelation (@observing E R R eq) (elem c).
 Proof.
   intros!.
@@ -1397,13 +1397,13 @@ Qed.
 
 (** ** Eta-expansion *)
 
-Lemma itree_eta_ (t : itree E R) : t ≅ go (_observe t).
+Lemma itree_eta_ {E : Type -> Type} {R : Type} (t : itree E R) : t ≅ go (_observe t).
 Proof. apply observing_sub_eqit. econstructor. reflexivity. Qed.
 
-Lemma itree_eta (t : itree E R) : t ≅ go (observe t).
+Lemma itree_eta {E : Type -> Type} {R : Type} (t : itree E R) : t ≅ go (observe t).
 Proof. apply itree_eta_. Qed.
 
-Lemma itree_eta' (ot : itree' E R) : ot = observe (go ot).
+Lemma itree_eta' {E : Type -> Type} {R : Type} (ot : itree' E R) : ot = observe (go ot).
 Proof. reflexivity. Qed.
 
 End eqit_eq.
@@ -1437,27 +1437,27 @@ Proof.
   intros; sinv H; try discriminate; eauto.
 Qed.
 
-Lemma eqit_inv_Ret {E R1 R2 RR} b1 b2 r1 r2 :
-  @eqit E R1 R2 RR b1 b2 (Ret r1) (Ret r2) -> RR r1 r2.
+Lemma eqit_inv_Ret b1 b2 {E} {R1 R2 RR} r1 r2 :
+  @eqit b1 b2 E R1 R2 RR (Ret r1) (Ret r2) -> RR r1 r2.
 Proof.
   intros. step in H. inv H. auto.  
 Qed.
 
 (* Axiom-free, weaker version of [eqit_inv_vis] *)
-Lemma eqit_inv_Vis_weak {E R1 R2 RR} b1 b2
+Lemma eqit_inv_Vis_weak b1 b2 {E} {R1 R2 RR}
   {u1 u2} (e1 : E u1) (e2 : E u2) (k1: u1 -> itree E R1) (k2: u2 -> itree E R2) :
-  eqit RR b1 b2 (Vis e1 k1) (Vis e2 k2) ->
-  exists p, eqeq E p e1 e2 /\ pweqeq (eqit RR b1 b2) p k1 k2.
+  eqit b1 b2 RR (Vis e1 k1) (Vis e2 k2) ->
+  exists p, eqeq E p e1 e2 /\ pweqeq (eqit b1 b2 RR) p k1 k2.
 Proof.
   intros. step in H; apply eqitF_inv_VisF_weak in H.
   destruct H as [ p []]. exists p; split; auto.
 Qed.
 
 (* This assumes UIP. *)
-Lemma eqit_inv_Vis {E R1 R2} (RR : R1 -> R2 -> Prop) b1 b2 U (e : E U)
+Lemma eqit_inv_Vis b1 b2 {E} {R1 R2} (RR : R1 -> R2 -> Prop) U (e : E U)
     (k1 : U -> itree E R1) (k2 : U -> itree E R2)
-  : eqit RR b1 b2 (Vis e k1) (Vis e k2) ->
-    forall u, eqit RR b1 b2 (k1 u) (k2 u).
+  : eqit b1 b2 RR (Vis e k1) (Vis e k2) ->
+    forall u, eqit b1 b2 RR (k1 u) (k2 u).
 Proof.
   intros H x; step in H; apply eqitF_inv_VisF with (x := x) in H; auto.
 Qed.
@@ -1474,14 +1474,14 @@ Proof.
   intros; eapply eqit_inv_Ret; eauto.
 Qed.
 
-Lemma eqit_Tau_l {E R1 R2 RR} b2 (t1 : itree E R1) (t2 : itree E R2) :
-  eqit RR true b2 t1 t2 -> eqit RR true b2 (Tau t1) t2.
+Lemma eqit_Tau_l b2 {E} {R1 R2 RR} (t1 : itree E R1) (t2 : itree E R2) :
+  eqit true b2 RR t1 t2 -> eqit true b2 RR (Tau t1) t2.
 Proof.
   intros. step. econstructor; eauto. now step in H. 
 Qed.
 
-Lemma eqit_Tau_r {E R1 R2 RR} b1 (t1 : itree E R1) (t2 : itree E R2) :
-  eqit RR b1 true t1 t2 -> eqit RR b1 true t1 (Tau t2).
+Lemma eqit_Tau_r b1 {E} {R1 R2 RR} (t1 : itree E R1) (t2 : itree E R2) :
+  eqit b1 true RR t1 t2 -> eqit b1 true RR t1 (Tau t2).
 Proof.
   intros. step. econstructor; eauto. now step in H. 
 Qed.
@@ -1506,11 +1506,11 @@ Qed.
 
 (** *** Transitivity properties *)
 (* TOUR *)
-#[global] Instance eqitgen_cong_eqit {E R1 R2 RR1 RR2 RS} b1 b2
+#[global] Instance eqitgen_cong_eqit b1 b2 {E} {R1 R2 RR1 RR2 RS}
        (LERR1: forall x x' y, (RR1 x x': Prop) -> (RS x' y: Prop) -> RS x y)
        (LERR2: forall x y y', (RR2 y y': Prop) -> RS x y' -> RS x y) : 
        Proper (eq_itree RR1 ==> eq_itree RR2 ==> flip impl) 
-              (@eqit E R1 R2 RS b1 b2).
+              (@eqit b1 b2 E R1 R2 RS).
 Proof. 
 intros!; unfold flip, eq_itree in *. 
 
@@ -1520,11 +1520,11 @@ intros!; unfold flip, eq_itree in *.
   (* Prove the diagram commutes *)
   
   (* 
-   y -(eqit RS b1 b2) → y0 
+   y -(eqit b1 b2 RS) → y0
    ↑                    ↑
    ≅RR1                ≅RR2
    |                    | 
-   x -(?eqit RS b1 b2)→ x0
+   x -(?eqit b1 b2 RS)→ x0
   *)
 
   (* Problem: this diagram does not have a path from x to x0. *)
@@ -1532,11 +1532,11 @@ intros!; unfold flip, eq_itree in *.
     begin with this is a "symmetry" on trees only. *)
 
 (* 
-   y -(eqit RS b1 b2) → y0 
+   y -(eqit b1 b2 RS) → y0
    ↑                    |
    ≅RR1                ≅(flip RR2)
    |                    ↓ 
-   x -(?eqit RS b1 b2)→ x0
+   x -(?eqit b1 b2 RS)→ x0
 
 (* This diagram has a clear path (lifting with eqit_mono), 
   and LERR1 and LERR2 get us the correlaries we need to arrive there: namely: *)
@@ -1554,14 +1554,14 @@ intros!; unfold flip, eq_itree in *.
   (* build arrows and strengthen *)
   assert (rcompose RR1 RS <= RS) by (intros ? ? [? ?]; eauto). 
   assert (rcompose RS (flip RR2) <= RS) by (intros ? ? [? ?]; eauto).
-  assert (eqit RR1 b1 b2 x y) by 
+  assert (eqit b1 b2 RR1 x y) by
   (eapply eqit_mono with (b1:=false) (b2:=false) (RR:=RR1); easy).
-  assert (eqit RR2 b1 b2 x0 y0) by 
+  assert (eqit b1 b2 RR2 x0 y0) by
   (eapply eqit_mono with (b1:=false) (b2:=false) (RR:=RR2); easy).  
 
   (* first diagonal *)
   specialize (eqit_trans H4 H1) as Hdiag_weak. 
-  assert (eqit RS b1 b2 x y0) as Hdiag by 
+  assert (eqit b1 b2 RS x y0) as Hdiag by
   (eapply eqit_mono with (RR:=(rcompose RR1 RS)); eauto).
   
   (* reverse the final arrow *)
@@ -1674,12 +1674,12 @@ Qed.
 
 Section eqit_h.
 
-Context {E : Type -> Type} {R1 R2 : Type} (RR : R1 -> R2 -> Prop).
+Context (b1 b2 : bool) {E : Type -> Type} {R1 R2 : Type} (RR : R1 -> R2 -> Prop).
 
 (** [eqit] is a congruence for [itree] constructors. *)
 
-Lemma eqit_Tau b1 b2 (t1 : itree E R1) (t2 : itree E R2) :
-  eqit RR b1 b2 (Tau t1) (Tau t2) <-> eqit RR b1 b2 t1 t2.
+Lemma eqit_Tau (t1 : itree E R1) (t2 : itree E R2) :
+  eqit b1 b2 RR (Tau t1) (Tau t2) <-> eqit b1 b2 RR t1 t2.
 Proof.
   split; intros H.
   - step in H. step.  
@@ -1701,24 +1701,24 @@ Proof.
   - step. now constructor.   
 Qed. 
 
-Lemma eqit_Vis_gen b1 b2 {U1 U2} (p : U1 = U2) (e1 : E U1) (e2 : E U2)
+Lemma eqit_Vis_gen {U1 U2} (p : U1 = U2) (e1 : E U1) (e2 : E U2)
       (k1 : U1 -> itree E R1) (k2 : U2 -> itree E R2)
-  : eqeq E p e1 e2 -> pweqeq (eqit RR b1 b2) p k1 k2 ->
-    eqit RR b1 b2 (Vis e1 k1) (Vis e2 k2).
+  : eqeq E p e1 e2 -> pweqeq (eqit b1 b2 RR) p k1 k2 ->
+    eqit b1 b2 RR (Vis e1 k1) (Vis e2 k2).
 Proof.
   destruct p; cbn. intros <- H. step. econstructor. apply H.
 Qed.
 
-Lemma eqit_Vis b1 b2 {U} (e : E U)
+Lemma eqit_Vis {U} (e : E U)
     (k1 : U -> itree E R1) (k2 : U -> itree E R2)
-  : (forall u, eqit RR b1 b2 (k1 u) (k2 u)) ->
-    eqit RR b1 b2 (Vis e k1) (Vis e k2).
+  : (forall u, eqit b1 b2 RR (k1 u) (k2 u)) ->
+    eqit b1 b2 RR (Vis e k1) (Vis e k2).
 Proof.
   apply eqit_Vis_gen with (p := eq_refl); constructor.
 Qed.
 
-Lemma eqit_Ret b1 b2 (r1 : R1) (r2 : R2) :
-  RR r1 r2 <-> @eqit E _ _ RR b1 b2 (Ret r1) (Ret r2).
+Lemma eqit_Ret (r1 : R1) (r2 : R2) :
+  RR r1 r2 <-> @eqit b1 b2 E _ _ RR (Ret r1) (Ret r2).
 Proof.
   split; intros H.
   - step. now constructor.
@@ -1733,10 +1733,10 @@ often. *)
 
 
 Lemma eqit_bind_chain
- b1 b2 (c : Chain (eqit_mon RR b1 b2)) {U1 U2}
+ (c : Chain (eqit_mon b1 b2 RR)) {U1 U2}
  (t1 : itree E U1) (t2 : itree E U2) 
  (k1 : U1 -> itree E R1) (k2 : U2 -> itree E R2) (UU : U1 -> U2 -> Prop) : 
-eqit UU b1 b2 t1 t2 ->
+eqit b1 b2 UU t1 t2 ->
 (forall u1 u2, UU u1 u2 -> elem c (k1 u1) (k2 u2)) ->
 elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof. 
@@ -1772,6 +1772,12 @@ Proof.
     eapply IHeqitF; eauto. 
 Qed. 
 
+End eqit_h.
+
+Section eutt_h.
+
+Context {E : Type -> Type} {R1 R2 : Type} (RR : R1 -> R2 -> Prop).
+
 Lemma eutt_bind_eutt {U1 U2 UU} t1 t2 k1 k2
       (EQT: @eutt E U1 U2 UU t1 t2)
       (EQK: forall u1 u2, UU u1 u2 -> eutt RR (k1 u1) (k2 u2)):
@@ -1784,13 +1790,12 @@ Lemma eutt_bind_b {U1 U2 UU} t1 t2 k1 k2
       (c : euttChain RR)
       (EQT: @eutt E U1 U2 UU t1 t2)
       (EQK: forall u1 u2, UU u1 u2 -> eutt RR (k1 u1) (k2 u2)):
-  eqit_mon RR true true (elem c) (ITree.bind t1 k1) (ITree.bind t2 k2).
+  eqit_mon true true RR (elem c) (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
     eapply eqit_bind_chain; [ exact EQT | intros; now do 2 step; apply EQK ].
 Qed. 
 
-
-End eqit_h.
+End eutt_h.
 
 Ltac eret := constructor; eauto 4 with itree. 
 Ltac etau := constructor; eauto 4 with itree. 
@@ -1810,12 +1815,12 @@ Proof.
   apply eqit_Tau.
 Qed.
 
-Lemma eqit_bind' {E R1 R2 S1 S2} (RR : R1 -> R2 -> Prop) b1 b2
+Lemma eqit_bind' b1 b2 {E} {R1 R2 S1 S2} (RR : R1 -> R2 -> Prop)
       (RS : S1 -> S2 -> Prop)
       t1 t2 k1 k2 :
-  eqit RR b1 b2 t1 t2 ->
-  (forall r1 r2, RR r1 r2 -> eqit RS b1 b2 (k1 r1) (k2 r2)) ->
-  @eqit E _ _ RS b1 b2 (ITree.bind t1 k1) (ITree.bind t2 k2).
+  eqit b1 b2 RR t1 t2 ->
+  (forall r1 r2, RR r1 r2 -> eqit b1 b2 RS (k1 r1) (k2 r2)) ->
+  @eqit b1 b2 E _ _ RS (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
   intros.
   eapply eqit_bind_chain; eauto. 
@@ -1830,38 +1835,38 @@ Proof.
 Qed.
 
 
-#[global] Instance eqit_subst {E R S} b1 b2 :
-  Proper (pointwise_relation _ (eqit eq b1 b2) ==> eqit eq b1 b2 ==>
-          eqit eq b1 b2) (@ITree.subst E R S).
+#[global] Instance eqit_subst b1 b2 {E} {R S} :
+  Proper (pointwise_relation _ (eqit b1 b2 eq) ==> eqit b1 b2 eq ==>
+          eqit b1 b2 eq) (@ITree.subst E R S).
 Proof.
   intros!; eapply eqit_bind'; eauto.
   intros; subst; auto.
 Qed.
 
-#[global] Instance eqit_bind {E R S} b1 b2 :
-  Proper (eqit eq b1 b2 ==> pointwise_relation _ (eqit eq b1 b2) ==>
-          eqit eq b1 b2) (@ITree.bind E R S).
+#[global] Instance eqit_bind b1 b2 {E} {R S} :
+  Proper (eqit b1 b2 eq ==> pointwise_relation _ (eqit b1 b2 eq) ==>
+          eqit b1 b2 eq) (@ITree.bind E R S).
 Proof.
   intros!; eapply eqit_bind'; eauto.
   intros; subst; auto.
 Qed.
 
-Lemma eqit_map {E R1 R2 S1 S2} (RR : R1 -> R2 -> Prop) b1 b2
+Lemma eqit_map b1 b2 {E} {R1 R2 S1 S2} (RR : R1 -> R2 -> Prop)
       (RS : S1 -> S2 -> Prop)
       f1 f2 t1 t2 :
   (forall r1 r2, RR r1 r2 -> RS (f1 r1) (f2 r2)) ->
-  @eqit E _ _ RR b1 b2 t1 t2 ->
-  eqit RS b1 b2 (ITree.map f1 t1) (ITree.map f2 t2).
+  @eqit b1 b2 E _ _ RR t1 t2 ->
+  eqit b1 b2 RS (ITree.map f1 t1) (ITree.map f2 t2).
 Proof.
   unfold ITree.map; intros.
   eapply eqit_bind'; eauto.
   intros; step; constructor; auto.
 Qed.
 
-#[global] Instance eqit_eq_map {E R S} b1 b2 :
+#[global] Instance eqit_eq_map b1 b2 {E} {R S} :
   Proper (pointwise_relation _ eq ==>
-          eqit eq b1 b2 ==>
-          eqit eq b1 b2) (@ITree.map E R S).
+          eqit b1 b2 eq ==>
+          eqit b1 b2 eq) (@ITree.map E R S).
 Proof.
   intros!; eapply eqit_map; eauto.
   intros; subst; auto.
@@ -1869,26 +1874,26 @@ Qed.
 
 #[global] Instance eqitF_cong_eqit {E R1} : 
         Proper (@eq_itree E R1 _ eq ==> eq_itree eq ==> flip impl) 
-                (eqit_ eq false false (gfp (eqit_mon eq false false))).
+                (eqit_ false false eq (gfp (eqit_mon false false eq))).
 Proof. 
   intros!. 
   unstep. rewrite H. rewrite H0. now step. 
 Qed. 
 
 
-#[global] Instance trans_elem_eq_itree_mon {E R} (c : Chain (@eqit_mon E R R eq false false)) :
+#[global] Instance trans_elem_eq_itree_mon {E R} (c : Chain (@eqit_mon false false E R R eq)) :
   Transitive (elem c).
 Proof.
   apply Transitive_elem. typeclasses eauto. 
 Qed.
 
 (* This lemma requires a bit of cleverness: [elem c], where [c] is [Chain
-(eqit_mon eq false false)], is respected by [observing eq]. Such respectfulness
+(eqit_mon false false eq)], is respected by [observing eq]. Such respectfulness
 in turn reqires transitivity of [elem c] and the fact that [observing eq] is a
 subrelation of [elem c]. Some work in the reasoning, but with short proofs- and
 worth it! 
 *)
-#[global] Instance elem_observing_proper {E R} (c : Chain (@eqit_mon E R R eq false false)) :
+#[global] Instance elem_observing_proper {E R} (c : Chain (@eqit_mon false false E R R eq)) :
   Proper (observing eq ==> observing eq ==> flip impl) (elem c).
 Proof. 
   intros x y Hxy x' y' Hx'y' Helem.
@@ -2052,11 +2057,11 @@ Ltac tau_steps_in H :=
   tau_steps_right_in H.
 
 Lemma eqit_inv_bind_ret:
-  forall {E X R1 R2 RR} b1 b2
+  forall b1 b2 {E} {X R1 R2 RR}
     (ma : itree E X) (kb : X -> itree E R1) (b: R2),
-    @eqit E R1 R2 RR b1 b2 (ITree.bind ma kb) (Ret b) ->
-    exists a, @eqit E X X eq b1 b2 ma (Ret a) /\
-         @eqit E R1 R2 RR b1 b2 (kb a) (Ret b).
+    @eqit b1 b2 E R1 R2 RR (ITree.bind ma kb) (Ret b) ->
+    exists a, @eqit b1 b2 E X X eq ma (Ret a) /\
+         @eqit b1 b2 E R1 R2 RR (kb a) (Ret b).
 Proof.
   intros.
   step in H.
@@ -2116,13 +2121,13 @@ Ltac inv_eq_VisF H :=
   end.
 
 Lemma eqit_inv_bind_vis :
-  forall {A B C E X RR} b1 b2
+  forall b1 b2 {E} {A B C X RR}
     (ma : itree E A) (kab : A -> itree E B) (e : E X)
     (kxc : X -> itree E C),
-    eqit RR b1 b2 (ITree.bind ma kab) (Vis e kxc) ->
-    (exists (kxa : X -> itree E A), (eqit eq b1 b2 ma (Vis e kxa)) /\
-                              forall (x:X), eqit RR b1 b2 (ITree.bind (kxa x) kab) (kxc x)) \/
-    (exists (a : A), eqit eq b1 b2 ma (Ret a) /\ eqit RR b1 b2 (kab a) (Vis e kxc)).
+    eqit b1 b2 RR (ITree.bind ma kab) (Vis e kxc) ->
+    (exists (kxa : X -> itree E A), (eqit b1 b2 eq ma (Vis e kxa)) /\
+                              forall (x:X), eqit b1 b2 RR (ITree.bind (kxa x) kab) (kxc x)) \/
+    (exists (a : A), eqit b1 b2 eq ma (Ret a) /\ eqit b1 b2 RR (kab a) (Vis e kxc)).
 Proof.
   intros. step in H. 
   remember (observe (ITree.bind ma kab)) as tl.
@@ -2181,11 +2186,11 @@ Proof.
 Qed.
 
 Lemma eqit_inv_bind_tau:
-  forall {E A B C RR} b1 b2
+  forall b1 b2 {E} {A B C RR}
     (ma : itree E A) (kab : A -> itree E B) (tc: itree E C),
-    eqit RR b1 b2 (ITree.bind ma kab) (Tau tc) ->
-    (exists (ma' : itree E A), eqit eq b1 b2 ma (Tau ma') /\ eqit RR b1 b2 (ITree.bind ma' kab) tc) \/
-    (exists (a : A), eqit eq b1 b2 ma (Ret a) /\ eqit RR b1 b2 (kab a) (Tau tc)).
+    eqit b1 b2 RR (ITree.bind ma kab) (Tau tc) ->
+    (exists (ma' : itree E A), eqit b1 b2 eq ma (Tau ma') /\ eqit b1 b2 RR (ITree.bind ma' kab) tc) \/
+    (exists (a : A), eqit b1 b2 eq ma (Ret a) /\ eqit b1 b2 RR (kab a) (Tau tc)).
 Proof.
   intros. step in H. 
   remember (observe (ITree.bind ma kab)) as tl.
@@ -2291,26 +2296,26 @@ Qed.
 Section eqit_elem. 
 (*** *** Properties of the chain. *)
 
-Context {E : Type -> Type} {R1 R2} {RR : R1 -> R2 -> Prop} {b1 b2 : bool}.
+Context {b1 b2 : bool} {E : Type -> Type} {R1 R2} {RR : R1 -> R2 -> Prop}.
 
-Lemma Equivalence_elem_ff R RS (c : Chain (@eqit_mon E R R RS false false)) :
+Lemma Equivalence_elem_ff R RS (c : Chain (@eqit_mon false false E R R RS)) :
 Equivalence RS -> Equivalence (elem c).
 Proof.
   constructor; typeclasses eauto.
 Qed.
 
-Lemma Reflexive_elem_eutt R RS (c : Chain (@eqit_mon E R R RS true true)) :
+Lemma Reflexive_elem_eutt R RS (c : Chain (@eqit_mon true true E R R RS)) :
       Reflexive RS -> Reflexive (elem c).
 Proof. typeclasses eauto. Qed.
 
-Lemma Symmetric_elem_eutt R RS (c : Chain (@eqit_mon E R R RS true true)) :
+Lemma Symmetric_elem_eutt R RS (c : Chain (@eqit_mon true true E R R RS)) :
       Symmetric RS -> Symmetric (elem c).
 Proof. typeclasses eauto. Qed.
 
 (* A very important lemma *)
 Lemma Proper_elem_bind X1 X2 Y1 Y2 RX SS u v k g 
-  (c : Chain (eqit_mon SS b1 b2)) :
-  eqit RX b1 b2 u v -> (forall x1 x2, RX x1 x2 -> elem c (k x1) (g x2)) ->
+  (c : Chain (eqit_mon b1 b2 SS)) :
+  eqit b1 b2 RX u v -> (forall x1 x2, RX x1 x2 -> elem c (k x1) (g x2)) ->
   elem c (@ITree.bind E X1 Y1 u k) (@ITree.bind E X2 Y2 v g).
 Proof.
   intros. eapply eqit_bind_chain; eauto.
@@ -2441,7 +2446,7 @@ Lemma eutt_disj_l {E} {R S} {RS RS'} :
     eutt (cup RS RS') t s. 
 Proof.
   intros.
-  eapply (eqit_mono RS _); eauto.
+  eapply (eqit_mono _ _ _ _ RS _); eauto.
 Qed.
 
 Lemma eutt_disj_r {E} {R S} {RS RS'} :
@@ -2450,7 +2455,7 @@ Lemma eutt_disj_r {E} {R S} {RS RS'} :
     eutt (cup RS RS') t s. 
 Proof.
   intros.
-  eapply (eqit_mono RS' _); eauto.
+  eapply (eqit_mono _ _ _ _ RS' _); eauto.
 Qed.
 
 Lemma eutt_equiv {E} {R S} {RS RS'} :
@@ -2508,17 +2513,17 @@ End eutt_facts.
 
 (* Finally, recovering rewrites under eqitF. 
 Note: this is somewhat fragile, and can cause performance issues. *)
-#[global] Instance observing_eq_chain E R b1 b2 
-  (c : Chain (eqit_mon (@eq R) b1 b2)) :
-  Proper ((@eq_itree E R R eq) ==> @eqitF E R R eq b1 b2 (elem c)) (observe).
+#[global] Instance observing_eq_chain b1 b2 E R
+  (c : Chain (eqit_mon b1 b2 (@eq R))) :
+  Proper ((@eq_itree E R R eq) ==> @eqitF b1 b2 E R R eq (elem c)) (observe).
 Proof. 
   intros!. 
   step. rewrite H. reflexivity. 
 Qed.  
   
 
-#[global] Instance observing_eq_eqitF E R b1 b2 : 
-  Proper ((@eq_itree E R R eq) ==> @eqitF E R R eq b1 b2 (eqit eq b1 b2)) (observe). 
+#[global] Instance observing_eq_eqitF b1 b2 E R :
+  Proper ((@eq_itree E R R eq) ==> @eqitF b1 b2 E R R eq (eqit b1 b2 eq)) (observe).
 Proof. 
   intros!; now eapply observing_eq_chain.
 Qed. 

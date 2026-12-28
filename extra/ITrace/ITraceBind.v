@@ -508,12 +508,12 @@ Lemma eqitF_observe_peel_cont_vis:
   forall (E : Type -> Type) (R S A : Type) (ev : E A) (ans : A)
          (k1 k2 : unit -> itree (EvAns E) R),
     (forall v : unit, eutt eq (k1 v) (k2 v)) ->
-    forall c : Chain (eqit_mon eq true true),
+    forall c : Chain (eqit_mon true true eq),
       (forall (b b' : itrace E R) (t : itree E S),
           (b ≈ b') ->
           elem c (peel_cont_ (observe b) (observe t)) (peel_cont_ (observe b') (observe t))) ->
       forall (X : Type) (e : E X) (k : X -> itree E S),
-        eqit_mon eq true true (elem c)
+        eqit_mon true true eq (elem c)
               ((peel_cont_ (VisF (evans A ev ans) k1) (VisF e k)))
               ((peel_cont_ (VisF (evans A ev ans) k2) (VisF e k))).
 Proof.
@@ -697,7 +697,7 @@ Qed.
 Lemma peel_vis_empty_contra: forall (R : Type) (E : Type -> Type) (S A0 : Type) (Hempty : A0 -> void)
                                     (ev : E A0) (k0 : void -> itree (EvAns E) S) (t0 : itree E R) (A : Type)
                                     (a : A) (e : E A) (k : unit -> itrace E R),
-    eqitF eq true true (eutt eq)
+    eqitF true true eq (eutt eq)
           (observe (peel_ (VisF (evempty A0 Hempty ev) k0) (observe t0)))
           (VisF (evans A e a) k) -> False.
 Proof.
@@ -899,7 +899,7 @@ Lemma trace_prefix_vis_evempty: forall (E : Type -> Type) (R S : Type)
                                        (A0 : Type) (Hempty : A0 -> void) (ev : E A0)
                                        (k : void -> itree (EvAns E) R) (A : Type)
                                        (e0 : E A) (t0 : itree E S) (k' : A -> itree E S),
-    eqitF eq true true 
+    eqitF true true eq
           (eutt eq)
           (observe t0) (VisF e0 k') ->
     trace_prefixF r

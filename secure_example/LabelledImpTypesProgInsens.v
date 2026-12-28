@@ -52,7 +52,7 @@ Qed.
 
 Definition label_pi_eqit_secure_impstate  (b1 b2 : bool) (Γ : privacy_map Labels) (l : label) {R1 R2 : Type} (RR : R1 -> R2 -> Prop )
            (m1 : stateT map (itree ((impExcE Labels) +' (IOE Labels))) R1) (m2 : stateT map (itree ((impExcE Labels) +' (IOE Labels))) R2) : Prop :=
-  forall σ1 σ2, labelled_equiv Γ l σ1 σ2 -> pi_eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ l) RR) b1 b2 l (m1 σ1) (m2 σ2).
+  forall σ1 σ2, labelled_equiv Γ l σ1 σ2 -> pi_eqit_secure b1 b2 _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ l) RR) l (m1 σ1) (m2 σ2).
 
 Definition label_state_pi_sec_eutt {R1 R2} priv l (RR : R1 -> R2 -> Prop) m1 m2 :=
   label_pi_eqit_secure_impstate true true  priv l RR m1 m2.
@@ -66,13 +66,13 @@ Definition sem_expr (e : expr) := LabelledImpTypes.sem_expr Labels e.
 Definition state_equiv {E R} (m1 m2 : stateT map (itree E) R) := forall (σ : map), m1 σ ≈ m2 σ.
 
 Global Instance proper_eutt_pi_secure_eutt  {E R1 R2 RR Label priv l} : Proper (@eutt E R1 R1 eq ==> @eutt E R2 R2 eq ==> Basics.flip Basics.impl)
-                                                               (pi_eqit_secure Label priv RR true true l).
+                                                               (pi_eqit_secure true true Label priv RR l).
 Proof.
   eapply pi_eqit_secure_eutt_proper. all : apply true.
 Qed.
 
 Global Instance proper_eq_itree_secure_eutt  {E R1 R2 RR Label priv l} : Proper (@eq_itree E R1 R1 eq ==> @eq_itree E R2 R2 eq ==> Basics.flip Basics.impl)
-                                                               (pi_eqit_secure Label priv RR true true l).
+                                                               (pi_eqit_secure true true Label priv RR l).
 Proof.
   repeat intro. assert (x ≈ y). rewrite H. reflexivity.
   assert (x0 ≈ y0). rewrite H0. reflexivity. setoid_rewrite H3. rewrite H2. auto.
@@ -141,15 +141,12 @@ Lemma pi_sem_stmt_ret_aux:
   forall (s1 s2 : stmt Labels) (observer : label) (σ3 σ4 : map),
     (forall σ1 σ2 : map,
         labelled_equiv Γ observer σ1 σ2 ->
-        pi_eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) top2)
-                       true true observer (sem_stmt s1 σ1) (Ret (σ2, tt))) ->
+        pi_eqit_secure true true _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) top2) observer (sem_stmt s1 σ1) (Ret (σ2, tt))) ->
     (forall σ1 σ2 : map,
         labelled_equiv Γ observer σ1 σ2 ->
-        pi_eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) top2)
-                       true true observer (sem_stmt s2 σ1) (Ret (σ2, tt))) ->
+        pi_eqit_secure true true _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) top2) observer (sem_stmt s2 σ1) (Ret (σ2, tt))) ->
     labelled_equiv Γ observer σ3 σ4 ->
-    pi_eqit_secure _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) eq) true
-                   true observer (interp_state (handle_imp Labels) (denote_stmt s1) σ3)
+    pi_eqit_secure true true _ (priv_exc_io Labels) (product_rel (labelled_equiv Γ observer) eq) observer (interp_state (handle_imp Labels) (denote_stmt s1) σ3)
                    (interp_state (handle_imp Labels) (denote_stmt s2) σ4).
 Proof.
   intros s1 s2 observer σ3 σ4 Hσ Hs1 Hs2.
@@ -165,19 +162,19 @@ Lemma pi_sem_throw_stmt_ret_aux:
   forall (lexn: label) (s1 s2 : stmt Labels) (observer : label) (σ3 σ4 : map),
     (forall σ1 σ2 : map,
         labelled_equiv Γ observer σ1 σ2 ->
-        pi_eqit_secure _ (priv_exc_io Labels)
+        pi_eqit_secure true true _ (priv_exc_io Labels)
                        (product_rel (labelled_equiv Γ observer)
-                                    (fun (sum : unit + label) (_ : unit) => Rsense_unpriv observer lexn sum)) true true observer
+                                    (fun (sum : unit + label) (_ : unit) => Rsense_unpriv observer lexn sum)) observer
                        (sem_throw_stmt s1 σ1) (Ret (σ2, tt))) ->
     (forall σ1 σ2 : map,
         labelled_equiv Γ observer σ1 σ2 ->
-        pi_eqit_secure _ (priv_exc_io Labels)
+        pi_eqit_secure true true _ (priv_exc_io Labels)
                        (product_rel (labelled_equiv Γ observer)
-                                    (fun (sum : unit + label) (_ : unit) => Rsense_unpriv observer lexn sum)) true true observer
+                                    (fun (sum : unit + label) (_ : unit) => Rsense_unpriv observer lexn sum)) observer
                        (sem_throw_stmt s2 σ1) (Ret (σ2, tt))) ->
     labelled_equiv Γ observer σ3 σ4 ->
-    pi_eqit_secure _ (priv_exc_io Labels)
-                   (product_rel (labelled_equiv Γ observer) (Rsense observer lexn)) true true
+    pi_eqit_secure true true _ (priv_exc_io Labels)
+                   (product_rel (labelled_equiv Γ observer) (Rsense observer lexn))
                    observer (interp_state (handle_imp Labels) (throw_prefix (denote_stmt s1)) σ3)
                    (interp_state (handle_imp Labels) (throw_prefix (denote_stmt s2)) σ4).
 Proof.
@@ -198,11 +195,11 @@ Qed.
 
 Lemma lower_lexn_sound lexn1 lexn2 t1 t2 observer :
   leq lexn1 lexn2 ->
-  pi_eqit_secure _ (priv_exc_io Labels)
-                 (product_rel (labelled_equiv Γ observer) (Rsense observer lexn1)) true true
+  pi_eqit_secure true true _ (priv_exc_io Labels)
+                 (product_rel (labelled_equiv Γ observer) (Rsense observer lexn1))
                  observer t1 t2 ->
-  pi_eqit_secure _ (priv_exc_io Labels)
-                 (product_rel (labelled_equiv Γ observer) (Rsense observer lexn2)) true true
+  pi_eqit_secure true true _ (priv_exc_io Labels)
+                 (product_rel (labelled_equiv Γ observer) (Rsense observer lexn2))
                  observer t1 t2.
 Proof.
   intros. eapply pi_eqit_secure_RR_imp; try apply H0.
@@ -219,11 +216,11 @@ Qed.
 
 Lemma lower_lexn_sound' lexn1 lexn2 t1 t2 observer :
   leq lexn1 lexn2 ->
-  pi_eqit_secure _ (priv_exc_io Labels)
-                 (product_rel (labelled_equiv Γ observer) (fun (sum : unit + label) (_ : unit) => Rsense_unpriv observer lexn1 sum)) true true
+  pi_eqit_secure true true _ (priv_exc_io Labels)
+                 (product_rel (labelled_equiv Γ observer) (fun (sum : unit + label) (_ : unit) => Rsense_unpriv observer lexn1 sum))
                  observer t1 t2 ->
-  pi_eqit_secure _ (priv_exc_io Labels)
-                 (product_rel (labelled_equiv Γ observer) (fun (sum : unit + label) (_ : unit) => Rsense_unpriv observer lexn2 sum)) true true
+  pi_eqit_secure true true _ (priv_exc_io Labels)
+                 (product_rel (labelled_equiv Γ observer) (fun (sum : unit + label) (_ : unit) => Rsense_unpriv observer lexn2 sum))
                  observer t1 t2.
 Proof.
   intros. eapply pi_eqit_secure_RR_imp; try apply H0.
@@ -439,8 +436,8 @@ Lemma pi_eqit_secure_while_ret_aux:
     label_state_pi_sec_eutt Γ observer top2 (sem_stmt s) (ret tt) ->
     forall σ1 σ2 : map,
       labelled_equiv Γ observer σ1 σ2 ->
-      pi_eqit_secure _ (priv_exc_io Labels)
-                     (product_rel (labelled_equiv Γ observer) top2) true true
+      pi_eqit_secure true true _ (priv_exc_io Labels)
+                     (product_rel (labelled_equiv Γ observer) top2)
                      observer (sem_stmt (While e s) σ1) (Ret (σ2, tt)).
 Proof.
   intros e s observer H0 σ1 σ2 H3.
@@ -468,9 +465,9 @@ Lemma pi_eqit_secure_while_ret_throw_aux:
                             (sem_throw_stmt s) (ret tt) ->
     forall σ1 σ2 : map,
       labelled_equiv Γ observer σ1 σ2 ->
-      pi_eqit_secure _ (priv_exc_io Labels)
+      pi_eqit_secure true true _ (priv_exc_io Labels)
                      (product_rel (labelled_equiv Γ observer)
-                                  (fun (sum : unit + label) (_ : unit) => Rsense_unpriv observer lexn sum)) true true observer
+                                  (fun (sum : unit + label) (_ : unit) => Rsense_unpriv observer lexn sum)) observer
                      (sem_throw_stmt (While e s) σ1) (Ret (σ2, tt)).
 Proof.
   intros e s observer lexn H0 σ1 σ2 Hσ.

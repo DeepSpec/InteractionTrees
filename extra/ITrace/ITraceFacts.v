@@ -385,7 +385,7 @@ Lemma refine_set_eq_to_eutt_vis_aux : forall (E : Type -> Type) (R : Type) (r : 
                                              (A B : Type) (e : E A) (e0 : E B)
                                              (k : A -> itree E R) (k0 : B -> itree E R)
                                              (Ht1 : t1 ≅ Vis e k) (Ht2 : t2 ≅ Vis e0 k0 ),
-    eqitF eq true true r (VisF e k) (VisF e0 k0).
+    eqitF true true eq r (VisF e k) (VisF e0 k0).
 Proof.
   intros.
   destruct (classic_empty A) as [ [a | Ha] _ ].

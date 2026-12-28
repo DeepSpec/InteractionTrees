@@ -124,7 +124,7 @@ Definition labelled_pi_bisimilar {A B : Type} (RAB : A -> B -> Prop)
   forall (g_imp : map) (g_asm : memory) (regs1 regs2 : registers),
     labelled_equiv _ Γ l g_imp g_asm ->
     (*  maybe I can refactor the double product_rel to something nicer *)
-    pi_eqit_secure _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 Renv) RAB) true true l
+    pi_eqit_secure true true _ (priv_exc_io sensitivity_lat) (product_rel (product_rel top2 Renv) RAB) l
                 (interp_asm t1 (regs1, g_imp )) (interp_asm t2 (regs2, g_asm)).
 
 Lemma compile_preserves_pi_security : forall (c : stmt),

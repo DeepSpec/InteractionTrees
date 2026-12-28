@@ -40,7 +40,7 @@ Context (l : L).
 
 Definition state_pi_eqit_secure {R1 R2 : Type} (b1 b2 : bool) (RR : R1 -> R2 -> Prop)
            (m1 : stateT S (itree E2) R1) (m2 : stateT S (itree E2) R2) :=
-  forall s1 s2, RS s1 s2 -> pi_eqit_secure Label priv2 (prod_rel RS RR) b1 b2 l (m1 s1) (m2 s2).
+  forall s1 s2, RS s1 s2 -> pi_eqit_secure b1 b2 Label priv2 (prod_rel RS RR) l (m1 s1) (m2 s2).
 
 Definition top2 {R1 R2} (r1 : R1) (r2 : R2) : Prop := True.
 
@@ -58,7 +58,7 @@ Qed.
 
 Lemma pi_eqit_secure_silent_divergel : forall A B RR (t1 : itree E2 A) (t2 : itree E2 B),
     diverges_with (fun _ e => ~ leq (priv2 _ e) l) t1 ->
-    pi_eqit_secure Label priv2 RR true true l t1 t2.
+    pi_eqit_secure true true Label priv2 RR l t1 t2.
 Proof.
   intros A B RR. coinduction c CIH. intros.
   step in H. all : try apply mono_diverges_with. 
@@ -73,7 +73,7 @@ Proof.
 
 Lemma pi_eqit_secure_silent_diverger : forall A B RR (t1 : itree E2 A) (t2 : itree E2 B),
     diverges_with (fun _ e => ~ leq (priv2 _ e) l) t2 ->
-    pi_eqit_secure Label priv2 RR true true l t1 t2.
+    pi_eqit_secure true true Label priv2 RR l t1 t2.
 Proof.
   intros. apply pi_eqit_secure_sym. apply pi_eqit_secure_silent_divergel; auto.
 Qed.
@@ -111,7 +111,7 @@ Proof.
 Qed.
 
 Lemma interp_pi_eqit_secure_state : forall (R1 R2 : Type) (RR : R1 -> R2 -> Prop) (t1 : itree E1 R1) (t2 : itree E1 R2),
-    pi_eqit_secure Label priv1 RR true true l t1 t2 ->
+    pi_eqit_secure true true Label priv1 RR l t1 t2 ->
     state_pi_eqit_secure true true RR (interp_state handler t1) (interp_state handler t2).
 Proof.
 

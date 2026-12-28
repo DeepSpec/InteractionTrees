@@ -69,7 +69,7 @@ Qed.
 
 Lemma trace_prefix_proper_aux_vis: forall (E : Type -> Type) (S R : Type)
                                      (t1 : itree (EvAns E) R) (b2 : itrace E R),
-    eqitF eq true true
+    eqitF true true eq
           (eutt eq)
           (observe t1) (observe b2) ->
     forall (r : itrace E R -> itrace E S -> Prop)

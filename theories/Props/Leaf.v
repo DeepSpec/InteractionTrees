@@ -199,18 +199,18 @@ Qed.
     of the prefixes.
   *)
 Lemma eqit_clo_bind_gen :
-  forall {E} {R1 R2} (RR : R1 -> R2 -> Prop) {U1 U2} {UU : U1 -> U2 -> Prop}
-          b1 b2 (c : Chain (eqit_mon RR b1 b2))
+  forall b1 b2 {E} {R1 R2} (RR : R1 -> R2 -> Prop) {U1 U2} {UU : U1 -> U2 -> Prop}
+          (c : Chain (eqit_mon b1 b2 RR))
            (t1 : itree E U1) (t2 : itree E U2)
           (k1 : U1 -> itree E R1) (k2 : U2 -> itree E R2),
-    eqit UU b1 b2 t1 t2 ->
+    eqit b1 b2 UU t1 t2 ->
     (forall (u1 : U1) (u2 : U2),
       u1 ∈ t1 -> u2 ∈ t2 -> UU u1 u2 ->
       elem c (k1 u1) (k2 u2)) ->
     elem c (ITree.bind t1 k1) (ITree.bind t2 k2).
 Proof.
-  intros E R1 R2 RR U1 U2.
-  intros UU b1 b2 c t1 t2 k1 k2.
+  intros b1 b2 E R1 R2 RR U1 U2.
+  intros UU c t1 t2 k1 k2.
   revert UU t1 t2 k1 k2. 
   tower induction.
   intros IH.
