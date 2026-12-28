@@ -30,7 +30,7 @@ From SecureExample Require Import
      Utils_tutorial.
 
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 (* end hide *)
 
 (* ================================================================= *)

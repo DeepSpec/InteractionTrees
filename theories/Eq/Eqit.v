@@ -33,7 +33,7 @@ From ITree Require Import
      Eq.Shallow.
 
 
-Local Open Scope itree_scope.
+#[local] Open Scope itree_scope.
 (* end hide *)
 
 (** ** Coinductive reasoning with Pous' Enhanced Coinduction library *)
@@ -1368,7 +1368,7 @@ Section eqit_eq.
 
 Context {E : Type -> Type} {R : Type}.
 
-Local Notation eqit := (fun b1 b2 => @eqit E R R eq b1 b2).
+#[local] Notation eqit := (fun b1 b2 => @eqit E R R eq b1 b2).
 
 #[global] Instance Reflexive_eqitF_eq b1 b2 (sim : itree E R -> itree E R -> Prop)
 : Reflexive sim -> Reflexive (eqitF eq b1 b2 sim).

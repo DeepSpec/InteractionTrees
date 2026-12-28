@@ -96,7 +96,7 @@ Arguments trigger_inl1 {D E} [T].
 (** Here's some syntactic sugar with a notation [mrec-fix]. *)
 
 (** Short for endofunctions, used in [mrec_fix] and [rec_fix]. *)
-Local Notation endo T := (T -> T).
+#[local] Notation endo T := (T -> T).
 
 Definition mrec_fix {D E : Type -> Type}
            (ctx : endo (D ~> itree (D +' E)))

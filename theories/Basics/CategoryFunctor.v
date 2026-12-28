@@ -8,7 +8,7 @@ From ITree Require Import
      CategoryOps.
 
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 
 Section Functor.
 

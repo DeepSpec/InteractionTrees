@@ -14,7 +14,7 @@ From ITree.Extra Require Export Secure.Labels.
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
+#[local] Open Scope monad_scope.
 
 
 (* will need more propositional constraints on Preorders *)

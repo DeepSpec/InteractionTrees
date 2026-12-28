@@ -89,7 +89,7 @@ From ExtLib Require Import
      Data.Map.FMapAList.
 
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 
 Import Monads.
 Open Scope monad_scope.
@@ -514,7 +514,7 @@ Section Linking.
       intros. match goal with |- _ ≈ ?t => remember t as t' end.
       unfold body. cbn. repeat setoid_rewrite bind_ret_l.
       rewrite bind_bind. rewrite split_fin_sum_R. cbn.
-      repeat rewrite bind_ret_l. Local Opaque denote_asm. unfold from_bif, FromBifunctor_ktree_fin.
+      repeat rewrite bind_ret_l. #[local] Opaque denote_asm. unfold from_bif, FromBifunctor_ktree_fin.
       rewrite bind_ret_l. rewrite split_merge. cbn.
       setoid_rewrite bind_ret_l. rewrite bind_bind.
       unfold from_bif, FromBifunctor_ktree_fin. setoid_rewrite bind_ret_l.
@@ -540,7 +540,7 @@ Section Linking.
       - rewrite bind_ret_l. cbn. rewrite <- HH. rewrite <- Heq. rewrite merge_split. reflexivity.
     }
     rewrite HJ.
-    do 5 red. intros. Local Opaque denote_asm. unfold loop. cbn.
+    do 5 red. intros. #[local] Opaque denote_asm. unfold loop. cbn.
     rewrite bind_bind. rewrite bind_ret_l. unfold from_bif, FromBifunctor_ktree_fin.
     rewrite bind_ret_l. cbn.
     setoid_rewrite unfold_iter_ktree. cbn. unfold to_bif, ToBifunctor_ktree_fin.
@@ -598,7 +598,7 @@ Section Linking.
     rewrite relabel_asm_correct.
 
     intros ?.
-    Local Opaque denote_asm.
+    #[local] Opaque denote_asm.
 
     unfold CategoryOps.cat, Cat_sub, CategoryOps.cat, Cat_Kleisli; simpl.
     rewrite denote_after.
@@ -741,7 +741,7 @@ Proof.
     setoid_rewrite unique_f0. cbn.
     unfold unsubm.  unfold merge, case_, Case_sub, to_bif, ToBifunctor_Fun_fin.
     cbn. unfold cat, Cat_Fun. rewrite split_fin_sum_R. apply eqit_Ret.
-    cbn. unfold id_, Id_sub, id_, Id_Fun. cbn. apply unique_fin. cbn. Local Transparent L.
+    cbn. unfold id_, Id_sub, id_, Id_Fun. cbn. apply unique_fin. cbn. #[local] Transparent L.
     auto.
 Qed.
 

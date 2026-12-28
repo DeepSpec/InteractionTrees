@@ -22,13 +22,13 @@ From ITree Require Import
 Import ITreeNotations.
 Import ITree.Basics.Basics.Monads.
 
-Local Open Scope itree_scope.
+#[local] Open Scope itree_scope.
 
 (* end hide *)
 
 Section HandlerCategory.
 
-Local Opaque eutt ITree.bind interp ITree.trigger.
+#[local] Opaque eutt ITree.bind interp ITree.trigger.
 
 Instance Proper_Cat_Handler {A B C}
   : @Proper (Handler A B -> Handler B C -> Handler A C)
@@ -105,7 +105,7 @@ Proof.
   split; typeclasses eauto.
 Qed.
 
-Local Opaque Recursion.interp_mrec.
+#[local] Opaque Recursion.interp_mrec.
 
 Instance Proper_Iter_Handler {A B}
   : @Proper (Handler A (A +' B) -> Handler A B)
@@ -149,7 +149,7 @@ Proof.
   end.
   remember (Tau (f T a0)) as t eqn:tmp_t. clear tmp_t. 
   (* eutt needs to be transparent for coinductive unfolding to work *)
-  Local Transparent eutt.
+  #[local] Transparent eutt.
 
   revert t; coinduction; intros t.
   rewrite (itree_eta t).
@@ -266,7 +266,7 @@ Qed.
 
 End DinatSimulation.
 
-Local Opaque eutt.
+#[local] Opaque eutt.
 
 Instance IterDinatural_Handler : IterDinatural Handler sum1.
 Proof.
@@ -327,7 +327,7 @@ Proof.
         apply euttge_interp; try reflexivity.
       apply tau_euttge.
   }
-  Local Transparent eutt. 
+  #[local] Transparent eutt.
 
   revert t. coinduction; intros. 
   rewrite (itree_eta t); destruct (observe t); bcbn.

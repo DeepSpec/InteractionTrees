@@ -21,7 +21,7 @@ Require Import Fin.
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
+#[local] Open Scope monad_scope.
 (* end hide *)
 
 Variant sensitivity : Type :=
@@ -174,7 +174,7 @@ Section Denote.
   (* begin hide *)
   Import ExtLib.Structures.Monad.
   Import MonadNotation.
-  Local Open Scope monad_scope.
+  #[local] Open Scope monad_scope.
   (* end hide *)
 
 

@@ -12,7 +12,7 @@ From ITree Require Import
      CategoryFunctor.
 
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 (* end hide *)
 
 Set Universe Polymorphism.

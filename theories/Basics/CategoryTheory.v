@@ -12,7 +12,7 @@ From ITree.Basics Require Import
 
 Import Carrier.
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 
 Set Warnings "-future-coercion-class-field".
 (* end hide *)
@@ -154,9 +154,9 @@ Section DaggerLaws.
   Class DaggerInvolution : Prop :=
     dagger_invol : forall a b (f: C a b), dagger (dagger f) ⩯ f.
 
-  Local Existing Instance Eq2_Op.
-  Local Existing Instance Id_Op.
-  Local Existing Instance Cat_Op.
+  #[local] Existing Instance Eq2_Op.
+  #[local] Existing Instance Id_Op.
+  #[local] Existing Instance Cat_Op.
   Class DaggerLaws : Prop := {
     dagger_involution : DaggerInvolution ;
     dagger_functor : Functor (op C) C id (@dagger obj C _)

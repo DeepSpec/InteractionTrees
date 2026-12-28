@@ -85,8 +85,8 @@ Import ListNotations.
 Open Scope string_scope.
 
 Import CatNotations.
-Local Open Scope cat_scope.
-Local Open Scope itree_scope.
+#[local] Open Scope cat_scope.
+#[local] Open Scope itree_scope.
 
 (* end hide *)
 
@@ -477,7 +477,7 @@ Section Linking.
     rewrite relabel_asm_correct.
 
     intros ?.
-    Local Opaque Asm.denote_asm.
+    #[local] Opaque Asm.denote_asm.
 
     unfold CategoryOps.cat, Cat_sub, CategoryOps.cat, Cat_Kleisli; simpl.
     rewrite denote_after.
@@ -500,7 +500,7 @@ Section Linking.
       rewrite bind_ret_r'.
       { rewrite (unique_f0 (fi' 0)). reflexivity. }
       { intros.
-        Local Opaque split_fin_sum R. cbv. Local Transparent split_fin_sum R.
+        #[local] Opaque split_fin_sum R. cbv. #[local] Transparent split_fin_sum R.
         rewrite split_fin_sum_R. reflexivity. }
 
     - rewrite !bind_ret_l.
@@ -515,7 +515,7 @@ Section Linking.
       setoid_rewrite bind_ret_l.
       rewrite bind_ret_r'.
       { rewrite (unique_f0 (fi' 0)). reflexivity. }
-      { intros. Local Opaque split_fin_sum L. cbv. Local Transparent split_fin_sum R.
+      { intros. #[local] Opaque split_fin_sum L. cbv. #[local] Transparent split_fin_sum R.
         rewrite split_fin_sum_L. reflexivity. }
   Qed.
 
@@ -891,7 +891,7 @@ Section Correctness.
       simpl; rewrite fold_to_itree'.
       rewrite while_is_loop.
       rewrite while_asm_correct.
-      Local Opaque denote_asm.
+      #[local] Opaque denote_asm.
 
       unfold to_itree'.
       unfold loop. unfold iter at 2.

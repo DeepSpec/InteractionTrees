@@ -7,7 +7,7 @@ From ITree Require Import
      Basics.CategorySub.
 
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 (* end hide *)
 
 Section CategoryTheory.

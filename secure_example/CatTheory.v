@@ -9,7 +9,7 @@ From ITree Require Import
 Require Import SecureExample.KTreeFin.
 
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 (* end hide *)
 
 Section CategoryTheory.

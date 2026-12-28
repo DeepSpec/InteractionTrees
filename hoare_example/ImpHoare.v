@@ -817,8 +817,8 @@ Section SQRTEx.
        i ::= i + 1
     END.
 
-  Local Open Scope nat_scope.
-  Local Close Scope imp_scope.
+  #[local] Open Scope nat_scope.
+  #[local] Close Scope imp_scope.
 
 
   Definition is_square : nat -> Prop := fun (n : nat) => exists (m : nat), (m * m = n).

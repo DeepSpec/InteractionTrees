@@ -9,7 +9,7 @@ From ITree.Basics Require Import
 
 Import Carrier.
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 (* end hide *)
 
 Create HintDb cat.

@@ -13,7 +13,7 @@ From ITree.Extra Require Import
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
+#[local] Open Scope monad_scope.
 
 Variant case_rel {A1 A2 B : Type} (R1 : A1 -> B -> Prop) (R2 : A2 -> B -> Prop) : (A1 + A2) -> B -> Prop :=
   | crl a1 b : R1 a1 b -> case_rel R1 R2 (inl a1) b

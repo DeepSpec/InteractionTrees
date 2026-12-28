@@ -12,7 +12,7 @@ From SecureExample Require Import
 
 Import ListNotations.
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 
 Import LabelledAsmCombinators.
 

@@ -20,7 +20,7 @@ From ExtLib Require Import
 Import
   FunctorNotation
   MonadNotation.
-Local Open Scope monad.
+#[local] Open Scope monad.
 (* end hide *)
 
 (** ** Parametric functions *)

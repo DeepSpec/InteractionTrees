@@ -11,7 +11,7 @@ From ITree Require Import
      Eq.SimUpToTaus
      Eq.Shallow.
 
-Local Open Scope itree.
+#[local] Open Scope itree.
 (* end hide *)
 
 Inductive trace {E : Type -> Type} {R : Type} : Type :=

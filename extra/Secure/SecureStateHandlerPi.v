@@ -21,7 +21,7 @@ From ITree.Extra Require Import
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
+#[local] Open Scope monad_scope.
 
 Section GeneralStateHandler.
 

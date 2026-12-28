@@ -22,7 +22,7 @@ Set Implicit Arguments.
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
+#[local] Open Scope monad_scope.
 
 Tactic Notation "step" := repeat red; step. 
 Tactic Notation "step" "in" ident(h) := repeat red in h; step in h. 

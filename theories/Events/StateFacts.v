@@ -25,7 +25,7 @@ From ITree Require Import
 
 Import ITreeNotations.
 
-Local Open Scope itree_scope.
+#[local] Open Scope itree_scope.
 
 Import Monads.
 (* end hide *)

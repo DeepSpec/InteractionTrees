@@ -2,7 +2,7 @@ From ITree Require Import
      ITree ITreeFacts.
 
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 
 (* Test that we can indeed rewrite handlers under interp.  *)
 Lemma interp_id_id {E R} (t : itree E R) :

@@ -15,8 +15,8 @@ From ITree Require Import
 
 Import ITree.Basics.Basics.Monads.
 Import CatNotations.
-Local Open Scope cat_scope.
-Local Open Scope cat.
+#[local] Open Scope cat_scope.
+#[local] Open Scope cat.
 
 Section State.
   Variable M : Type -> Type.

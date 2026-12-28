@@ -19,7 +19,7 @@ From ITree Require Import
 Import Basics.Basics.Monads.
 Import ListNotations.
 Import ITreeNotations.
-Local Open Scope itree_scope.
+#[local] Open Scope itree_scope.
 
 Section SYNTAX.
 

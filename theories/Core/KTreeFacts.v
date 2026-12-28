@@ -24,8 +24,8 @@ From ITree Require Import
       Eq.Eqit
       .
 Import CatNotations.
-Local Open Scope itree_scope.
-Local Open Scope cat_scope.
+#[local] Open Scope itree_scope.
+#[local] Open Scope cat_scope.
 (* end hide *)
 
 Ltac unfold_ktree :=

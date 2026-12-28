@@ -61,7 +61,7 @@ End itree.
 Declare Scope itree_scope.
 Bind Scope itree_scope with itree.
 Delimit Scope itree_scope with itree.
-Local Open Scope itree_scope.
+#[local] Open Scope itree_scope.
 
 Arguments itree _ _ : clear implicits.
 Arguments itreeF _ _ : clear implicits.

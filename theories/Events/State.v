@@ -19,7 +19,7 @@ From ITree Require Import
 
 Import ITree.Basics.Basics.Monads.
 
-Local Open Scope itree_scope.
+#[local] Open Scope itree_scope.
 (* end hide *)
 
 (* Stateful handlers [E ~> stateT S (itree F)] and morphisms

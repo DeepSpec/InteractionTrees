@@ -24,7 +24,7 @@ From ITree Require Import
 
 Import ITreeNotations.
 Import ITree.Basics.Basics.Monads.
-Local Open Scope itree_scope.
+#[local] Open Scope itree_scope.
 
 Import Monads.
 

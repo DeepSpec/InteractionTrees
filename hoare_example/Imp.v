@@ -61,8 +61,8 @@ From ITree Require Import
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
-Local Open Scope string_scope.
+#[local] Open Scope monad_scope.
+#[local] Open Scope string_scope.
 (* end hide *)
 
 (* ========================================================================== *)

@@ -41,7 +41,7 @@ From ITree Require Import
 From ITreeTutorial Require Import Asm Utils_tutorial Fin KTreeFin CatTheory.
 
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 (* end hide *)
 
 (* ================================================================= *)
@@ -172,7 +172,7 @@ Definition loop_asm {I A B} (ab : asm (I + A) (I + B)) : asm A B :=
 Import MonadNotation.
 Import ITreeNotations.
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 (* end hide *)
 Section Correctness.
 

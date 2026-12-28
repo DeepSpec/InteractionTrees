@@ -2,7 +2,7 @@ From ITree Require Import ITree.
 From ITreeTutorial Require Import Imp.
 From Stdlib Require Import NArith String.
 
-Local Open Scope string_scope.
+#[local] Open Scope string_scope.
 
 Import ImpNotations.
 

@@ -89,7 +89,7 @@ Qed.
 *)
 
 Section Proper.
-  Local Open Scope signature_scope.
+  #[local] Open Scope signature_scope.
 
 
   (* 

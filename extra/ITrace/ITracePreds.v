@@ -16,7 +16,7 @@ From ITree.Extra Require Import
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
+#[local] Open Scope monad_scope.
 
 (* Defines some useful predicates over ITraces *)
 

@@ -19,7 +19,7 @@ From ITree Require Import
 Require Import Fin.
 
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 (* end hide *)
 
 (* General theory. Functors which preserve coproducts.

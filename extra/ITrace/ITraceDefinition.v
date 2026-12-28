@@ -8,7 +8,7 @@ From ITree Require Import
 
 Import Monads.
 Import MonadNotation.
-Local Open Scope monad_scope.
+#[local] Open Scope monad_scope.
 
 Variant EvAns (E : Type -> Type) : Type -> Type :=
   | evans : forall {A : Type} (ev : E A) (ans : A), EvAns E unit

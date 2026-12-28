@@ -185,7 +185,7 @@ Qed.
 
 End Facts.
 
-Local Opaque interp_mrec.
+#[local] Opaque interp_mrec.
 
 Global Instance Proper_interp_mrec {D E} :
   @Proper ((D ~> itree (D +' E)) -> (itree (D +' E) ~> itree E))

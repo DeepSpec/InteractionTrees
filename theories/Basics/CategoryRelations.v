@@ -16,7 +16,7 @@ From ITree Require Import
 Section Operations.
 
   Import RelNotations.
-  Local Open Scope relationH_scope.
+  #[local] Open Scope relationH_scope.
 
   (* Objects: [Type]
      Arrows : [relationH ≜ forall A B, A -> B -> Prop]
@@ -303,9 +303,9 @@ Section Facts.
       split; intros ? ? H; apply H.
     Qed.
 
-    Local Existing Instance Eq2_Op.
-    Local Existing Instance Id_Op.
-    Local Existing Instance Cat_Op.
+    #[local] Existing Instance Eq2_Op.
+    #[local] Existing Instance Id_Op.
+    #[local] Existing Instance Cat_Op.
 
     Global Instance DaggerFunctor_rel : Functor (op relationH) relationH id (@dagger _ _ _).
     Proof.

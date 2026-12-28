@@ -28,7 +28,7 @@ From ITree Require Import
      Eq.Eqit
      Eq.Shallow.
 
-Local Open Scope itree_scope.
+#[local] Open Scope itree_scope.
 
 Section RuttF.
 

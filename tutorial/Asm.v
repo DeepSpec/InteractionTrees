@@ -148,7 +148,7 @@ Section Denote.
   (* begin hide *)
   Import ExtLib.Structures.Monad.
   Import MonadNotation.
-  Local Open Scope monad_scope.
+  #[local] Open Scope monad_scope.
   (* end hide *)
 
 

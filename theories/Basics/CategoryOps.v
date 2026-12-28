@@ -47,7 +47,7 @@
     [cat]. The common way to use them is:
 [[
   Import CatNotations.
-  Local Open Scope cat.
+  #[local] Open Scope cat.
 ]]
  *)
 
@@ -268,7 +268,7 @@ Infix ">>>" := cat (at level 50, left associativity) : cat_scope.
 
 End CatNotations.
 
-Local Open Scope cat.
+#[local] Open Scope cat.
 
 (** ** Derived constructions *)
 

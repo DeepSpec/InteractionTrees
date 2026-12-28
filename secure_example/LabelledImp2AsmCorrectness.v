@@ -92,7 +92,7 @@ From ExtLib Require Import
 Import ListNotations.
 
 Import CatNotations.
-Local Open Scope cat.
+#[local] Open Scope cat.
 
 Import Monads.
 Open Scope monad_scope.
@@ -506,7 +506,7 @@ Section Linking.
       intros. match goal with |- _ ≈ ?t => remember t as t' end.
       unfold body. cbn. repeat setoid_rewrite bind_ret_l.
       rewrite bind_bind. rewrite split_fin_sum_R. cbn.
-      repeat rewrite bind_ret_l. Local Opaque denote_asm. unfold from_bif, FromBifunctor_ktree_fin.
+      repeat rewrite bind_ret_l. #[local] Opaque denote_asm. unfold from_bif, FromBifunctor_ktree_fin.
       rewrite bind_ret_l. rewrite split_merge. cbn.
       setoid_rewrite bind_ret_l. rewrite bind_bind.
       unfold from_bif, FromBifunctor_ktree_fin. setoid_rewrite bind_ret_l.
@@ -532,7 +532,7 @@ Section Linking.
       - rewrite bind_ret_l. cbn. rewrite <- HH. rewrite <- Heq. rewrite merge_split. reflexivity.
     }
     rewrite HJ.
-    do 5 red. intros. Local Opaque denote_asm. unfold loop. cbn.
+    do 5 red. intros. #[local] Opaque denote_asm. unfold loop. cbn.
     rewrite bind_bind. rewrite bind_ret_l. unfold from_bif, FromBifunctor_ktree_fin.
     rewrite bind_ret_l. cbn.
     setoid_rewrite unfold_iter_ktree. cbn. unfold to_bif, ToBifunctor_ktree_fin.
@@ -590,7 +590,7 @@ Section Linking.
     rewrite relabel_asm_correct.
 
     intros ?.
-    Local Opaque denote_asm.
+    #[local] Opaque denote_asm.
 
     unfold CategoryOps.cat, Cat_sub, CategoryOps.cat, Cat_Kleisli; simpl.
     rewrite denote_after.
@@ -613,7 +613,7 @@ Section Linking.
       rewrite bind_ret_r'.
       { rewrite (unique_f0 (fi' 0)). reflexivity. }
       { intros.
-        Local Opaque split_fin_sum R. cbv. Local Transparent split_fin_sum R.
+        #[local] Opaque split_fin_sum R. cbv. #[local] Transparent split_fin_sum R.
         rewrite split_fin_sum_R. reflexivity. }
 
     - rewrite !bind_ret_l.
@@ -628,7 +628,7 @@ Section Linking.
       setoid_rewrite bind_ret_l.
       rewrite bind_ret_r'.
       { rewrite (unique_f0 (fi' 0)). reflexivity. }
-      { intros. Local Opaque split_fin_sum L. cbv. Local Transparent split_fin_sum R.
+      { intros. #[local] Opaque split_fin_sum L. cbv. #[local] Transparent split_fin_sum R.
         rewrite split_fin_sum_L. reflexivity. }
   Qed.
 
@@ -720,13 +720,13 @@ Proof.
     destruct r2.
     + specialize @pure_asm_correct as Hpac. do 5 red in Hpac. setoid_rewrite Hpac.
       clear Hpac. cbn. repeat setoid_rewrite bind_ret_l.
-      apply eqit_Ret. cbn. unfold unsubm. Local Transparent L. apply unique_fin.
+      apply eqit_Ret. cbn. unfold unsubm. #[local] Transparent L. apply unique_fin.
       auto.
     + unfold direct_output_while_exc. specialize @relabel_asm_correct as Hrac.
       do 5 red in Hrac. rewrite Hrac. cbn. repeat rewrite bind_bind.
       repeat setoid_rewrite bind_ret_l. cbn. unfold unsubm, id_, Id_sub, id_, Id_Fun.
       eapply eqit_bind'; try reflexivity. intros; subst. apply eqit_Ret. apply unique_fin.
-      Local Transparent L. destruct r0 as [n Hn]. Opaque L.
+      #[local] Transparent L. destruct r0 as [n Hn]. Opaque L.
       do 3 (destruct n; auto). lia.
   - unfold cat, Cat_sub, cat, Cat_Kleisli. cbn. rewrite bind_bind.
     rewrite bind_ret_l. unfold inr_, Inr_sub, inr_, Inr_Kleisli, lift_ktree_. cbn.
@@ -735,7 +735,7 @@ Proof.
     setoid_rewrite unique_f0. cbn.
     unfold unsubm.  unfold merge, case_, Case_sub, to_bif, ToBifunctor_Fun_fin.
     cbn. unfold cat, Cat_Fun.  rewrite split_fin_sum_R. apply eqit_Ret.
-    cbn. unfold id_, Id_sub, id_, Id_Fun. cbn. apply unique_fin. cbn. Local Transparent L.
+    cbn. unfold id_, Id_sub, id_, Id_Fun. cbn. apply unique_fin. cbn. #[local] Transparent L.
     auto.
 Qed.
 

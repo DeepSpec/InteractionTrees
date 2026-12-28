@@ -11,7 +11,7 @@ From ITree Require Import
      Basics.Function.
 
 Import CatNotations.
-Local Open Scope cat_scope.
+#[local] Open Scope cat_scope.
 (* end hide *)
 
 #[global]

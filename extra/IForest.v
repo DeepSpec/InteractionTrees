@@ -33,8 +33,8 @@ Import ITree.Basics.Basics.Monads.
 
 Import MonadNotation.
 Import CatNotations.
-Local Open Scope monad_scope.
-Local Open Scope cat_scope.
+#[local] Open Scope monad_scope.
+#[local] Open Scope cat_scope.
 (* end hide *)
 
 (** The [iforest] "monad", consisting of sets of [itree]. *)
