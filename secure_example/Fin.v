@@ -1,7 +1,7 @@
 (** * Finite types *)
 
 (* [fin n : Type] is a type with [n] inhabitants. It is isomorphic to
-   [Coq.Vector.Fin.t] from the standard library, but we found this formulation
+   [Stdlib.Vector.Fin.t] from the standard library, but we found this formulation
    easier to reason about. *)
 
 (* In this compiler, we use [fin n] as the type of "block labels" in [Asm]
@@ -14,7 +14,7 @@
    [Fun] and [ktree] on finite types (instead of arbitrary types). *)
 
 (* begin hide *)
-From Coq Require Import
+From Stdlib Require Import
      Arith
      Lia.
 

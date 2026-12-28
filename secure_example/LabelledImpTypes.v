@@ -1,4 +1,4 @@
-From Coq Require Import Morphisms String.
+From Stdlib Require Import Morphisms String.
 
 From ITree Require Import
      ITree
@@ -1165,8 +1165,7 @@ End LabelledImpTypes.
 
 
 (*
-Require Import Coq.Logic.FunctionalExtensionality.
-Require Import Coq.micromega.Lia.
+From Stdlib Require Import FunctionalExtensionality Lia.
 
 Section Examples.
 
