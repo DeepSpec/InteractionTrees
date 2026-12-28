@@ -72,8 +72,41 @@ Proof.
 Qed.
 End Pointwise.
 
-(** Index type for families of relations parameterized by a heterogeneous
-  relation on results. *)
-Record hrel_idx : Type := HRel
-  { hrel_dom : Type; hrel_cod : Type; hrel_rel : hrel_dom -> hrel_cod -> Prop }.
-Arguments HRel {_ _} _.
+(** ** Iterated lifting *)
+
+(** [pointwise] can be nested to quantify over several, possibly dependent,
+  parameters in curried form. Three levels are what we need for
+  families indexed by [R1], [R2], and [RR : R1 -> R2 -> Prop]. *)
+Section Pointwise3.
+Context {I : Type} {J : I -> Type} {K : forall i, J i -> Type}.
+Context {X : forall i j, K i j -> Type} {L : forall i j k, CompleteLattice (X i j k)}.
+Variable b : forall i j k, mon (X i j k).
+
+Definition pointwise3 : mon (forall i j k, X i j k) :=
+  pointwise (fun i => pointwise (fun j => pointwise (b i j))).
+
+Lemma pointwise3_gfp i j k : gfp pointwise3 i j k == gfp (b i j k).
+Proof.
+  etransitivity; [ exact (pointwise_gfp (fun i => pointwise (fun j => pointwise (b i j))) i j k) |].
+  etransitivity; [ exact (pointwise_gfp (fun j => pointwise (b i j)) j k) |].
+  exact (pointwise_gfp (b i j) k).
+Qed.
+
+Lemma pointwise3_proj (c : Chain pointwise3) i j k :
+  exists c' : Chain (b i j k), elem c' == elem c i j k.
+Proof.
+  destruct (pointwise_proj _ c i) as [c1 H1].
+  destruct (pointwise_proj _ c1 j) as [c2 H2].
+  destruct (pointwise_proj _ c2 k) as [c3 H3].
+  exists c3. rewrite H3. etransitivity; [ exact (H2 k) | exact (H1 j k) ].
+Qed.
+
+Lemma pointwise3_lift i j k (c : Chain (b i j k)) :
+  exists c' : Chain pointwise3, elem c == elem c' i j k.
+Proof.
+  destruct (pointwise_lift (b i j) k c) as [c1 H1].
+  destruct (pointwise_lift (fun j => pointwise (b i j)) j c1) as [c2 H2].
+  destruct (pointwise_lift (fun i => pointwise (fun j => pointwise (b i j))) i c2) as [c3 H3].
+  exists c3. rewrite H1. etransitivity; [ exact (H2 k) | exact (H3 j k) ].
+Qed.
+End Pointwise3.
